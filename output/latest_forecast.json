@@ -1,0 +1,531 @@
+{
+  "generated_at": "2026-12-23T12:32:08.866547+08:00",
+  "last_synced_at": "2026-12-23T12:32:08.866547+08:00",
+  "chart_filename": "chemistry_trends.png",
+  "ingested_files": [
+    {
+      "file_id": "1C7MMNgKzEpcV55AajuWRfw9P8ROL21CVVDJZDyCP1Qg",
+      "filename": "### 2. Logging New Readings, Doses, or Setting Cha...",
+      "file_type": "google_doc",
+      "status": "ingested",
+      "details": "Google Doc (1 event): Dose 2026-12-23: 450.0 mL liquid_chlorine_12_5pct",
+      "error": null
+    }
+  ],
+  "pool_name": "Booragoon 20kL Fibreglass Pool",
+  "volume_litres": 20000.0,
+  "surface": "fibreglass",
+  "sanitiser_summary": "Madimack InverCHLOR 200 (20 g/hr @ 3000 ppm)",
+  "weather_source": "bom:IDW12300 + open-meteo",
+  "next_shop_test_due": "2027-02-17",
+  "calibration": {
+    "uv_decay_multiplier": 1.0,
+    "ph_drift_multiplier": 1.0,
+    "thermal_demand_multiplier": 1.0,
+    "thermal_gain_multiplier": 1.06,
+    "last_calibrated": "2026-12-23",
+    "notes": [
+      "2026-12-23: Initialized from Pool Assist baseline water analysis.",
+      "2026-12-23 (temp): Temp pred=21.0C vs bulk=34.0C -> thermal_gain_multiplier 1.000 -> 1.060"
+    ]
+  },
+  "operational_assumptions": {
+    "pump_hours": 6.0,
+    "swc_output_pct": 50.0,
+    "cover_on": 1.0,
+    "cover_interlock_active": false,
+    "auto_acid_doser_ml": 0.0
+  },
+  "current_estimated_state": {
+    "as_of": "2026-12-23",
+    "free_chlorine_ppm": 2.953,
+    "total_chlorine_ppm": 3.093,
+    "combined_chlorine_ppm": 0.14,
+    "ph": 7.147,
+    "total_alkalinity_ppm": 96.33,
+    "cya_ppm": 35.0,
+    "salt_ppm": 3570.5,
+    "total_hardness_ppm": 278.5,
+    "calcium_hardness_ppm": 231.5,
+    "magnesium_hardness_ppm": 47.0,
+    "phosphates_ppm": 0.228,
+    "water_temp_c": 29.5
+  },
+  "forecast_days": 7,
+  "forecast": [
+    {
+      "day_offset": 1,
+      "date": "2026-12-24",
+      "weather": {
+        "date": "2026-12-24",
+        "uv_index_max": 14.0,
+        "temp_max_c": 38.0,
+        "temp_min_c": 22.0,
+        "rainfall_mm": 0.0,
+        "source": "bom:IDW12300"
+      },
+      "operations": {
+        "pump_hours": 6.0,
+        "swc_output_pct": 50.0,
+        "cover_on": 1.0,
+        "cover_interlock_active": false,
+        "auto_acid_doser_ml": 0.0
+      },
+      "breakdown": {
+        "salinity_output_factor": 1.0,
+        "effective_swc_g_per_hr": 10.0,
+        "chlorine_generated_g": 60.0,
+        "fc_generated_ppm": 3.0,
+        "fc_uv_loss_ppm": 0.32,
+        "fc_demand_loss_ppm": 0.36,
+        "ph_swc_delta": 0.041,
+        "ph_co2_delta": 0.037,
+        "ph_acid_delta": 0.0,
+        "evaporation_mm": 0.16,
+        "evaporation_litres": 4.3,
+        "dilution_fraction": 0.0005
+      },
+      "state": {
+        "as_of": "2026-12-24",
+        "free_chlorine_ppm": 5.27,
+        "total_chlorine_ppm": 5.4,
+        "combined_chlorine_ppm": 0.13,
+        "ph": 7.22,
+        "total_alkalinity_ppm": 96.28,
+        "cya_ppm": 35.0,
+        "salt_ppm": 3569.0,
+        "total_hardness_ppm": 278.4,
+        "calcium_hardness_ppm": 231.4,
+        "magnesium_hardness_ppm": 47.0,
+        "phosphates_ppm": 0.228,
+        "water_temp_c": 31.6
+      },
+      "cover_advice": "ON_DAY_OFF_NIGHT",
+      "cover_advice_reason": "Water 31.6C is at top of 29-31C target — cover during high daytime UV (14.0) and vent overnight to stay below 32C.",
+      "out_of_range_flags": [
+        "FC_HIGH",
+        "SALT_SLIGHTLY_HIGH",
+        "PHOSPHATES_HIGH"
+      ]
+    },
+    {
+      "day_offset": 2,
+      "date": "2026-12-25",
+      "weather": {
+        "date": "2026-12-25",
+        "uv_index_max": 14.0,
+        "temp_max_c": 34.0,
+        "temp_min_c": 23.0,
+        "rainfall_mm": 0.0,
+        "source": "bom:IDW12300"
+      },
+      "operations": {
+        "pump_hours": 6.0,
+        "swc_output_pct": 50.0,
+        "cover_on": 1.0,
+        "cover_interlock_active": false,
+        "auto_acid_doser_ml": 0.0
+      },
+      "breakdown": {
+        "salinity_output_factor": 1.0,
+        "effective_swc_g_per_hr": 10.0,
+        "chlorine_generated_g": 60.0,
+        "fc_generated_ppm": 3.0,
+        "fc_uv_loss_ppm": 0.5,
+        "fc_demand_loss_ppm": 0.38,
+        "ph_swc_delta": 0.041,
+        "ph_co2_delta": 0.034,
+        "ph_acid_delta": 0.0,
+        "evaporation_mm": 0.14,
+        "evaporation_litres": 3.7,
+        "dilution_fraction": 0.0005
+      },
+      "state": {
+        "as_of": "2026-12-25",
+        "free_chlorine_ppm": 7.39,
+        "total_chlorine_ppm": 7.51,
+        "combined_chlorine_ppm": 0.12,
+        "ph": 7.3,
+        "total_alkalinity_ppm": 96.23,
+        "cya_ppm": 35.0,
+        "salt_ppm": 3567.0,
+        "total_hardness_ppm": 278.3,
+        "calcium_hardness_ppm": 231.3,
+        "magnesium_hardness_ppm": 47.0,
+        "phosphates_ppm": 0.228,
+        "water_temp_c": 33.2
+      },
+      "cover_advice": "ON_DAY_OFF_NIGHT",
+      "cover_advice_reason": "Water 33.2C exceeds 32C — keep EnergyGuard SLA on during peak UV (14.0, saves ~187 L/day evap) and roll off overnight to cool.",
+      "out_of_range_flags": [
+        "FC_HIGH",
+        "SALT_SLIGHTLY_HIGH",
+        "PHOSPHATES_HIGH"
+      ]
+    },
+    {
+      "day_offset": 3,
+      "date": "2026-12-26",
+      "weather": {
+        "date": "2026-12-26",
+        "uv_index_max": 14.0,
+        "temp_max_c": 28.0,
+        "temp_min_c": 17.0,
+        "rainfall_mm": 0.0,
+        "source": "bom:IDW12300"
+      },
+      "operations": {
+        "pump_hours": 6.0,
+        "swc_output_pct": 50.0,
+        "cover_on": 1.0,
+        "cover_interlock_active": false,
+        "auto_acid_doser_ml": 0.0
+      },
+      "breakdown": {
+        "salinity_output_factor": 1.0,
+        "effective_swc_g_per_hr": 10.0,
+        "chlorine_generated_g": 60.0,
+        "fc_generated_ppm": 3.0,
+        "fc_uv_loss_ppm": 0.66,
+        "fc_demand_loss_ppm": 0.39,
+        "ph_swc_delta": 0.041,
+        "ph_co2_delta": 0.032,
+        "ph_acid_delta": 0.0,
+        "evaporation_mm": 0.11,
+        "evaporation_litres": 2.8,
+        "dilution_fraction": 0.0005
+      },
+      "state": {
+        "as_of": "2026-12-26",
+        "free_chlorine_ppm": 9.34,
+        "total_chlorine_ppm": 9.45,
+        "combined_chlorine_ppm": 0.11,
+        "ph": 7.37,
+        "total_alkalinity_ppm": 96.18,
+        "cya_ppm": 35.0,
+        "salt_ppm": 3565.0,
+        "total_hardness_ppm": 278.2,
+        "calcium_hardness_ppm": 231.2,
+        "magnesium_hardness_ppm": 47.0,
+        "phosphates_ppm": 0.228,
+        "water_temp_c": 33.5
+      },
+      "cover_advice": "ON_DAY_OFF_NIGHT",
+      "cover_advice_reason": "Water 33.5C exceeds 32C — keep EnergyGuard SLA on during peak UV (14.0, saves ~142 L/day evap) and roll off overnight to cool.",
+      "out_of_range_flags": [
+        "FC_HIGH",
+        "SALT_SLIGHTLY_HIGH",
+        "PHOSPHATES_HIGH"
+      ]
+    },
+    {
+      "day_offset": 4,
+      "date": "2026-12-27",
+      "weather": {
+        "date": "2026-12-27",
+        "uv_index_max": 14.0,
+        "temp_max_c": 31.0,
+        "temp_min_c": 17.0,
+        "rainfall_mm": 0.0,
+        "source": "bom:IDW12300"
+      },
+      "operations": {
+        "pump_hours": 6.0,
+        "swc_output_pct": 50.0,
+        "cover_on": 1.0,
+        "cover_interlock_active": false,
+        "auto_acid_doser_ml": 0.0
+      },
+      "breakdown": {
+        "salinity_output_factor": 1.0,
+        "effective_swc_g_per_hr": 10.0,
+        "chlorine_generated_g": 60.0,
+        "fc_generated_ppm": 3.0,
+        "fc_uv_loss_ppm": 0.8,
+        "fc_demand_loss_ppm": 0.39,
+        "ph_swc_delta": 0.041,
+        "ph_co2_delta": 0.029,
+        "ph_acid_delta": 0.0,
+        "evaporation_mm": 0.12,
+        "evaporation_litres": 3.3,
+        "dilution_fraction": 0.0005
+      },
+      "state": {
+        "as_of": "2026-12-27",
+        "free_chlorine_ppm": 11.14,
+        "total_chlorine_ppm": 11.24,
+        "combined_chlorine_ppm": 0.1,
+        "ph": 7.44,
+        "total_alkalinity_ppm": 96.13,
+        "cya_ppm": 35.0,
+        "salt_ppm": 3563.0,
+        "total_hardness_ppm": 278.1,
+        "calcium_hardness_ppm": 231.1,
+        "magnesium_hardness_ppm": 47.0,
+        "phosphates_ppm": 0.228,
+        "water_temp_c": 34.0
+      },
+      "cover_advice": "ON_DAY_OFF_NIGHT",
+      "cover_advice_reason": "Water 34.0C exceeds 32C — keep EnergyGuard SLA on during peak UV (14.0, saves ~164 L/day evap) and roll off overnight to cool.",
+      "out_of_range_flags": [
+        "FC_HIGH",
+        "SALT_SLIGHTLY_HIGH",
+        "PHOSPHATES_HIGH"
+      ]
+    },
+    {
+      "day_offset": 5,
+      "date": "2026-12-28",
+      "weather": {
+        "date": "2026-12-28",
+        "uv_index_max": 11.9,
+        "temp_max_c": 26.0,
+        "temp_min_c": 17.0,
+        "rainfall_mm": 0.0,
+        "source": "bom:IDW12300"
+      },
+      "operations": {
+        "pump_hours": 6.0,
+        "swc_output_pct": 50.0,
+        "cover_on": 1.0,
+        "cover_interlock_active": false,
+        "auto_acid_doser_ml": 0.0
+      },
+      "breakdown": {
+        "salinity_output_factor": 1.0,
+        "effective_swc_g_per_hr": 10.0,
+        "chlorine_generated_g": 60.0,
+        "fc_generated_ppm": 3.0,
+        "fc_uv_loss_ppm": 0.8,
+        "fc_demand_loss_ppm": 0.39,
+        "ph_swc_delta": 0.041,
+        "ph_co2_delta": 0.027,
+        "ph_acid_delta": 0.0,
+        "evaporation_mm": 0.1,
+        "evaporation_litres": 2.5,
+        "dilution_fraction": 0.0005
+      },
+      "state": {
+        "as_of": "2026-12-28",
+        "free_chlorine_ppm": 12.94,
+        "total_chlorine_ppm": 13.03,
+        "combined_chlorine_ppm": 0.09,
+        "ph": 7.51,
+        "total_alkalinity_ppm": 96.08,
+        "cya_ppm": 35.0,
+        "salt_ppm": 3561.0,
+        "total_hardness_ppm": 278.0,
+        "calcium_hardness_ppm": 231.0,
+        "magnesium_hardness_ppm": 47.0,
+        "phosphates_ppm": 0.228,
+        "water_temp_c": 34.1
+      },
+      "cover_advice": "ON_DAY_OFF_NIGHT",
+      "cover_advice_reason": "Water 34.1C exceeds 32C — keep EnergyGuard SLA on during peak UV (11.9, saves ~127 L/day evap) and roll off overnight to cool.",
+      "out_of_range_flags": [
+        "FC_HIGH",
+        "SALT_SLIGHTLY_HIGH",
+        "PHOSPHATES_HIGH"
+      ]
+    },
+    {
+      "day_offset": 6,
+      "date": "2026-12-29",
+      "weather": {
+        "date": "2026-12-29",
+        "uv_index_max": 14.0,
+        "temp_max_c": 29.0,
+        "temp_min_c": 13.0,
+        "rainfall_mm": 0.0,
+        "source": "bom:IDW12300"
+      },
+      "operations": {
+        "pump_hours": 6.0,
+        "swc_output_pct": 50.0,
+        "cover_on": 1.0,
+        "cover_interlock_active": false,
+        "auto_acid_doser_ml": 0.0
+      },
+      "breakdown": {
+        "salinity_output_factor": 1.0,
+        "effective_swc_g_per_hr": 10.0,
+        "chlorine_generated_g": 60.0,
+        "fc_generated_ppm": 3.0,
+        "fc_uv_loss_ppm": 1.07,
+        "fc_demand_loss_ppm": 0.39,
+        "ph_swc_delta": 0.041,
+        "ph_co2_delta": 0.024,
+        "ph_acid_delta": 0.0,
+        "evaporation_mm": 0.11,
+        "evaporation_litres": 3.0,
+        "dilution_fraction": 0.0005
+      },
+      "state": {
+        "as_of": "2026-12-29",
+        "free_chlorine_ppm": 14.47,
+        "total_chlorine_ppm": 14.55,
+        "combined_chlorine_ppm": 0.08,
+        "ph": 7.57,
+        "total_alkalinity_ppm": 96.03,
+        "cya_ppm": 35.0,
+        "salt_ppm": 3559.0,
+        "total_hardness_ppm": 277.9,
+        "calcium_hardness_ppm": 230.9,
+        "magnesium_hardness_ppm": 47.0,
+        "phosphates_ppm": 0.228,
+        "water_temp_c": 33.9
+      },
+      "cover_advice": "ON_DAY_OFF_NIGHT",
+      "cover_advice_reason": "Water 33.9C exceeds 32C — keep EnergyGuard SLA on during peak UV (14.0, saves ~150 L/day evap) and roll off overnight to cool.",
+      "out_of_range_flags": [
+        "FC_HIGH",
+        "SALT_SLIGHTLY_HIGH",
+        "PHOSPHATES_HIGH"
+      ]
+    },
+    {
+      "day_offset": 7,
+      "date": "2026-12-30",
+      "weather": {
+        "date": "2026-12-30",
+        "uv_index_max": 9.45,
+        "temp_max_c": 28.3,
+        "temp_min_c": 15.6,
+        "rainfall_mm": 0.0,
+        "source": "open-meteo"
+      },
+      "operations": {
+        "pump_hours": 6.0,
+        "swc_output_pct": 50.0,
+        "cover_on": 1.0,
+        "cover_interlock_active": false,
+        "auto_acid_doser_ml": 0.0
+      },
+      "breakdown": {
+        "salinity_output_factor": 1.0,
+        "effective_swc_g_per_hr": 10.0,
+        "chlorine_generated_g": 60.0,
+        "fc_generated_ppm": 3.0,
+        "fc_uv_loss_ppm": 0.81,
+        "fc_demand_loss_ppm": 0.39,
+        "ph_swc_delta": 0.041,
+        "ph_co2_delta": 0.022,
+        "ph_acid_delta": 0.0,
+        "evaporation_mm": 0.11,
+        "evaporation_litres": 2.9,
+        "dilution_fraction": 0.0005
+      },
+      "state": {
+        "as_of": "2026-12-30",
+        "free_chlorine_ppm": 16.26,
+        "total_chlorine_ppm": 16.34,
+        "combined_chlorine_ppm": 0.07,
+        "ph": 7.63,
+        "total_alkalinity_ppm": 95.98,
+        "cya_ppm": 35.0,
+        "salt_ppm": 3557.0,
+        "total_hardness_ppm": 277.8,
+        "calcium_hardness_ppm": 230.8,
+        "magnesium_hardness_ppm": 47.0,
+        "phosphates_ppm": 0.228,
+        "water_temp_c": 33.5
+      },
+      "cover_advice": "ON_DAY_OFF_NIGHT",
+      "cover_advice_reason": "Water 33.5C exceeds 32C — keep EnergyGuard SLA on during peak UV (9.4, saves ~144 L/day evap) and roll off overnight to cool.",
+      "out_of_range_flags": [
+        "FC_HIGH",
+        "PH_HIGH",
+        "SALT_SLIGHTLY_HIGH",
+        "PHOSPHATES_HIGH"
+      ]
+    }
+  ],
+  "alerts": [
+    {
+      "severity": "warning",
+      "parameter": "free_chlorine_ppm",
+      "status": "high",
+      "current_value": 2.953,
+      "projected_value": 5.27,
+      "target_min": 2.0,
+      "target_max": 4.0,
+      "first_breach_day": 1,
+      "first_breach_date": "2026-12-24",
+      "message": "Free Chlorine projected to exceed 4.0 ppm on 2026-12-24 (day +1: 5.27 ppm)."
+    },
+    {
+      "severity": "warning",
+      "parameter": "ph",
+      "status": "low",
+      "current_value": 7.147,
+      "projected_value": 7.63,
+      "target_min": 7.2,
+      "target_max": 7.6,
+      "first_breach_day": 0,
+      "first_breach_date": "2026-12-23",
+      "message": "pH is currently 7.15 (target 7.2-7.6); projected to drift naturally to 7.63 over 7 days."
+    },
+    {
+      "severity": "warning",
+      "parameter": "ph",
+      "status": "high",
+      "current_value": 7.147,
+      "projected_value": 7.63,
+      "target_min": 7.2,
+      "target_max": 7.6,
+      "first_breach_day": 7,
+      "first_breach_date": "2026-12-30",
+      "message": "pH projected to rise above 7.6 on 2026-12-30 (day +7: 7.63, 7-day end: 7.63)."
+    },
+    {
+      "severity": "info",
+      "parameter": "salt_ppm",
+      "status": "high",
+      "current_value": 3570.5,
+      "projected_value": 3557.0,
+      "target_min": 2700.0,
+      "target_max": 3500.0,
+      "first_breach_day": 0,
+      "first_breach_date": "2026-12-23",
+      "message": "Salt (3557 ppm) is slightly above the 3,000 ppm recommendation but well inside the 1,200-6,000 ppm InverCHLOR operating window; no dilution needed."
+    },
+    {
+      "severity": "info",
+      "parameter": "phosphates_ppm",
+      "status": "high",
+      "current_value": 0.228,
+      "projected_value": 0.228,
+      "target_min": 0.0,
+      "target_max": 0.2,
+      "first_breach_day": 0,
+      "first_breach_date": "2026-12-23",
+      "message": "Phosphates are 0.228 ppm (target <= 0.2 ppm), slightly increasing algae nutrient load."
+    }
+  ],
+  "recommendations": [
+    {
+      "priority": "medium",
+      "category": "sanitiser",
+      "action": "Dial back Madimack InverCHLOR output from 50% to ~35% (keeping pump at 6.0 hr/day).",
+      "rationale": "FC is projected to climb to 16.26 ppm (above 4.0 ppm target), which also accelerates pH rise."
+    },
+    {
+      "priority": "medium",
+      "category": "dosing",
+      "action": "Dose ~375 mL of 32% hydrochloric acid around 2026-12-30 to bring pH back to ~7.4.",
+      "rationale": "Saltwater chlorination steadily raises pH; keeping pH <= 7.6 preserves chlorine effectiveness and prevents scale."
+    },
+    {
+      "priority": "low",
+      "category": "dosing",
+      "action": "Hold off on adding pH increaser for now; let SWC electrolysis and CO2 outgassing lift pH naturally.",
+      "rationale": "Current pH (7.15) is only slightly below 7.2 and is projected to reach 7.63 within 7 days."
+    },
+    {
+      "priority": "low",
+      "category": "dosing",
+      "action": "Optional: dose ~100 mL of lanthanum phosphate remover (and rinse/backwash filter 24-48 hr later) to bring phosphates below 0.2 ppm.",
+      "rationale": "Phosphates (0.228 ppm) are only marginally above 0.2 ppm; maintaining FC 2-4 ppm is the primary defence against algae."
+    }
+  ]
+}

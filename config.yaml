@@ -1,0 +1,200 @@
+# Pool Chemist Configuration — Booragoon, WA (Postcode 6154)
+# 20,000 L Fibreglass Saltwater Pool with Madimack InverCHLOR
+
+pool:
+  name: "Booragoon 20kL Fibreglass Pool"
+  volume_litres: 20000
+  length_m: 7.56
+  width_m: 3.52
+  avg_depth_metres: 1.40
+  surface: "fibreglass"
+  cover_type: "energyguard_sla"
+  location:
+    suburb: "Booragoon, WA"
+    postcode: "6154"
+    latitude: -32.036
+    longitude: 115.833
+    timezone: "Australia/Perth"
+    # Official Bureau of Meteorology Perth Metro XML feed (ftp.bom.gov.au/anon/gen/fwo/IDW12300.xml)
+    bom_product_id: "IDW12300"
+    bom_location_aac: "WA_PT053"  # Perth (or WA_PT028 for Fremantle)
+    bom_metro_aac: "WA_ME001"     # Perth Metro (official UV Index alert)
+
+sanitiser:
+  brand: "Madimack"
+  model_family: "InverCHLOR"
+  # Supported models: 100/10 (10 g/hr), 200/20 (20 g/hr), 300/30 (30 g/hr), 400/40 (40 g/hr)
+  inverchlor_model: 200
+  # Optional explicit override; if null, derived from model_ratings_g_per_hr[inverchlor_model]
+  rated_g_per_hr: null
+  model_ratings_g_per_hr:
+    10: 10.0
+    20: 20.0
+    30: 30.0
+    40: 40.0
+    100: 10.0
+    200: 20.0
+    300: 30.0
+    400: 40.0
+  # Salinity operating curve:
+  # - Recommended target: 3,000 ppm (salt) or 4,200 ppm (mineral blend)
+  # - Operating range: 1,200 - 6,000 ppm
+  # - Output scales linearly from 100% at 3,000 ppm down to 45% at 1,200 ppm
+  #   (e.g., 20 g/hr at 3,000 ppm -> 9 g/hr at 1,200 ppm)
+  mineral_blend: false
+  recommended_salt_ppm: 3000
+  mineral_recommended_salt_ppm: 4200
+  min_operating_salt_ppm: 1200
+  max_operating_salt_ppm: 6000
+  low_salt_output_fraction: 0.45  # 9 / 20 = 0.45 at 1,200 ppm
+  # Built-in Pool Cover mode reduces output % by 80% when interlock is wired & active
+  cover_mode_reduction: 0.80
+  # Optional Madimack automatic pH acid doser (0 = not installed; adjustable in 10 mL increments)
+  auto_acid_doser_ml_per_day: 0
+
+operations_defaults:
+  pump_hours: 6.0
+  swc_output_pct: 50.0
+  # bool or float 0.0..1.0 (fraction of daylight hours covered)
+  cover_on: 1.0
+  cover_interlock_active: false
+
+targets:
+  free_chlorine_ppm: [2.0, 4.0]
+  total_chlorine_ppm: [2.0, 4.0]
+  combined_chlorine_ppm: [0.0, 0.2]
+  ph: [7.2, 7.6]
+  total_alkalinity_ppm: [80.0, 120.0]
+  cya_ppm: [30.0, 50.0]
+  salt_ppm: [2700.0, 3500.0]          # Practical sweet spot around 3,000 ppm
+  salt_operating_ppm: [1200.0, 6000.0]
+  total_hardness_ppm: [100.0, 200.0]
+  calcium_hardness_ppm: [200.0, 275.0]
+  phosphates_ppm: [0.0, 0.2]
+  water_temp_c: [29.0, 31.0]
+  water_temp_vent_overnight_c: 32.0
+
+thermometer:
+  # Floating thermometer reads top ~100 mm of pool water
+  depth_mm: 100
+  # Stratification bias when pump is OFF and cover is ON during daytime (0.0 C when pump is running)
+  stratification_bias_c: 2.5
+  time_of_day_factors:
+    morning: 0.4
+    afternoon: 1.0
+    evening: 0.0
+
+model_parameters:
+  # Base UV decay rate coefficient (per unit UV index per day at CYA=0, uncovered)
+  base_uv_decay_per_uv_index: 0.34
+  # CYA shielding constant: effective_uv_k = base_uv * uv_index / (1 + cya_shield_factor * cya_ppm)
+  # At CYA=35 ppm, shielding factor 0.145 gives 1/(1+5.075) = 0.165x unshielded rate
+  cya_shield_factor: 0.145
+  # Fraction of UV decay blocked when cover is on (85% standard; 90% for EnergyGuard SLA)
+  cover_uv_reduction: 0.85
+  energyguard_sla_uv_reduction: 0.90
+  # Thermal & organic baseline demand (ppm/day at 20 C, low phosphates)
+  base_organic_demand_ppm_per_day: 0.20
+  # Thermal multiplier per 10 C above 20 C (Q10-style)
+  thermal_q10: 1.55
+  # Extra daily FC demand per 1.0 ppm of phosphates above 0.2 ppm
+  phosphate_demand_ppm_per_ppm: 0.85
+  # pH dynamics (calibrated for TA ~100 ppm; scaled inversely by TA/100)
+  # SWC electrolysis raises pH slightly per gram of Cl2 generated
+  ph_rise_per_100g_cl2: 0.065
+  # Base daily CO2 outgassing pH rise at TA=100, pH=7.4, uncovered
+  base_co2_ph_rise_per_day: 0.045
+  # Reduction in CO2 outgassing when cover is on
+  cover_outgassing_reduction: 0.35
+  # Evaporation & dilution
+  base_evap_mm_per_day_at_25c: 4.5
+  evap_temp_slope_mm_per_c: 0.28
+  # Evaporation reduction (85% standard; 98% for EnergyGuard SLA)
+  cover_evap_reduction: 0.85
+  energyguard_sla_evap_reduction: 0.98
+  # Small daily splash-out/carry-out dilution fraction (0.05%/day)
+  daily_splash_dilution_fraction: 0.0005
+  # Water temp thermal dynamics
+  water_temp_alpha: 0.18
+  cover_temp_bonus_c: 1.5
+  # EnergyGuard SLA daytime IR solar gain (+1.5 to +2.5 C/day on sunny high-UV days)
+  # and ~70% reduction in overnight radiative/evaporative heat loss
+  energyguard_sla_max_solar_gain_c: 2.35
+  energyguard_sla_overnight_loss_reduction: 0.70
+  overnight_heat_loss_coeff: 0.16
+
+# Chemical dosing conversion factors (per 10,000 L — automatically scaled to pool.volume_litres)
+# Standard Australian pool chemical strengths
+chemicals:
+  liquid_chlorine_12_5pct:
+    label: "Liquid Chlorine (12.5% Sodium Hypochlorite)"
+    unit: "mL"
+    fc_ppm_per_100ml_per_10kl: 1.25
+    ph_delta_per_100ml_per_10kl: 0.02
+    salt_ppm_per_100ml_per_10kl: 2.0
+  cal_hypo_65pct:
+    label: "Calcium Hypochlorite (65% Granular Chlorine)"
+    unit: "g"
+    fc_ppm_per_100g_per_10kl: 6.5
+    ph_delta_per_100g_per_10kl: 0.04
+    calcium_hardness_ppm_per_100g_per_10kl: 4.5
+  hydrochloric_acid_32pct:
+    label: "Hydrochloric Acid (32% Pool Acid)"
+    unit: "mL"
+    # 100 mL of 32% HCl in 10,000 L drops pH by ~0.12 (at TA=100) and TA by ~5.0 ppm
+    ph_delta_per_100ml_per_10kl: -0.12
+    ta_ppm_per_100ml_per_10kl: -5.0
+  sodium_bicarbonate:
+    label: "Buffer / Sodium Bicarbonate"
+    unit: "g"
+    ta_ppm_per_100g_per_10kl: 6.0
+    ph_delta_per_100g_per_10kl: 0.015
+  soda_ash:
+    label: "pH Increaser / Soda Ash (Sodium Carbonate)"
+    unit: "g"
+    ph_delta_per_100g_per_10kl: 0.25
+    ta_ppm_per_100g_per_10kl: 9.0
+  stabiliser_cya:
+    label: "Stabiliser / Cyanuric Acid (100%)"
+    unit: "g"
+    cya_ppm_per_100g_per_10kl: 10.0
+    ph_delta_per_100g_per_10kl: -0.02
+  calcium_chloride_77pct:
+    label: "Calcium Hardness Increaser (77% Calcium Chloride)"
+    unit: "g"
+    calcium_hardness_ppm_per_100g_per_10kl: 7.0
+  pool_salt:
+    label: "Pool Salt (NaCl)"
+    unit: "g"
+    salt_ppm_per_100g_per_10kl: 10.0
+  phosphate_remover:
+    label: "Phosphate Remover (Lanthanum-based)"
+    unit: "mL"
+    # Typical Australian lanthanum remover: ~100 mL per 10,000 L removes ~0.5 ppm phosphates
+    phosphates_ppm_per_100ml_per_10kl: -0.50
+
+calibration:
+  # Learning rates for nudging multipliers from observations
+  strip_learning_rate: 0.15
+  shop_learning_rate: 0.35
+  # Soft-blend weight for strip readings on FC and pH (0..1)
+  strip_state_blend: 0.35
+  multiplier_bounds: [0.4, 2.5]
+
+google_drive:
+  # "oauth" (recommended for personal My Drive — uses your Google storage quota)
+  # or "service_account" (for Shared Drives only)
+  auth_mode: "oauth"
+  # OAuth 2.0 Desktop client JSON downloaded from Google Cloud Console
+  # (overridable via POOL_CHEMIST_OAUTH_CLIENT_SECRETS env var)
+  client_secrets_path: "secrets/client_secret.json"
+  # Cached OAuth user token with refresh_token created by `python3 main.py auth-drive`
+  # (overridable via POOL_CHEMIST_OAUTH_TOKEN env var)
+  token_path: "secrets/token.json"
+  # Optional Service Account JSON key (used only when auth_mode: "service_account")
+  credentials_path: "secrets/service_account.json"
+  folders:
+    inbox_id: "1zS7nuRP3gnWhtVLaT-Qihznuf9-QZI1d"
+    processed_id: "1SIpS3NJG4CE6e2P53CV61pWrdfkRaBc7"
+    output_id: "19yPCQ_IQMoF1ieRN4TkC4yZzTFYD66n3"
+

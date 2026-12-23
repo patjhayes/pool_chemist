@@ -1,0 +1,9 @@
+{
+  "type": "temp",
+  "date": "2026-12-23",
+  "reading_c": 34.0,
+  "depth_mm": 100,
+  "pump_running": true,
+  "cover_on": true,
+  "notes": "Top ~100 mm floating thermometer reading with cover on and pump running"
+}

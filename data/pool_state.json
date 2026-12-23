@@ -1,0 +1,80 @@
+{
+  "schema_version": "1.0",
+  "current_state": {
+    "as_of": "2026-12-23",
+    "free_chlorine_ppm": 2.953,
+    "total_chlorine_ppm": 3.093,
+    "combined_chlorine_ppm": 0.14,
+    "ph": 7.147,
+    "total_alkalinity_ppm": 96.33,
+    "cya_ppm": 35.0,
+    "salt_ppm": 3570.5,
+    "total_hardness_ppm": 278.5,
+    "calcium_hardness_ppm": 231.5,
+    "magnesium_hardness_ppm": 47.0,
+    "phosphates_ppm": 0.228,
+    "water_temp_c": 29.5
+  },
+  "current_operations": null,
+  "calibration": {
+    "uv_decay_multiplier": 1.0,
+    "ph_drift_multiplier": 1.0,
+    "thermal_demand_multiplier": 1.0,
+    "thermal_gain_multiplier": 1.06,
+    "last_calibrated": "2026-12-23",
+    "notes": [
+      "2026-12-23: Initialized from Pool Assist baseline water analysis.",
+      "2026-12-23 (temp): Temp pred=21.0C vs bulk=34.0C -> thermal_gain_multiplier 1.000 -> 1.060"
+    ]
+  },
+  "next_shop_test_due": "2027-02-17",
+  "shop_tests": [
+    {
+      "date": "2026-12-23",
+      "source": "Pool Assist",
+      "free_chlorine_ppm": 0.14,
+      "total_chlorine_ppm": 0.28,
+      "combined_chlorine_ppm": 0.14,
+      "ph": 7.1,
+      "total_alkalinity_ppm": 96.33,
+      "cya_ppm": 35.0,
+      "salt_ppm": 3566.0,
+      "total_hardness_ppm": 219.0,
+      "calcium_hardness_ppm": 172.0,
+      "magnesium_hardness_ppm": 47.0,
+      "phosphates_ppm": 0.228,
+      "water_temp_c": 21.0,
+      "notes": "Baseline water analysis"
+    }
+  ],
+  "strip_tests": [],
+  "temp_readings": [
+    {
+      "date": "2026-12-23",
+      "raw_surface_reading_c": 34.0,
+      "estimated_bulk_temp_c": 34.0,
+      "stratification_offset_applied_c": 0.0,
+      "pump_running": true,
+      "cover_on": 1.0,
+      "time_of_day": null,
+      "notes": "Top ~100 mm floating thermometer reading with cover on and pump running"
+    }
+  ],
+  "dose_events": [
+    {
+      "date": "2026-12-23",
+      "chemical": "calcium_chloride_77pct",
+      "amount": 1700.0,
+      "unit": "g",
+      "notes": "1.7 kg calcium increaser added"
+    },
+    {
+      "date": "2026-12-23",
+      "chemical": "liquid_chlorine_12_5pct",
+      "amount": 450.0,
+      "unit": "mL",
+      "notes": "Midday swim-ready dose with cover on and pump running"
+    }
+  ],
+  "last_updated": "2026-12-23T04:32:08.865952Z"
+}

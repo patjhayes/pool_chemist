@@ -1,0 +1,9 @@
+{
+  "type": "dose",
+  "date": "2026-12-23",
+  "chemical": "calcium_chloride_77",
+  "amount": 1700,
+  "unit": "g",
+  "volume_litres": 20000,
+  "notes": "1.7 kg calcium increaser added"
+}
