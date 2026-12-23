@@ -195,6 +195,25 @@ def generate_chemistry_chart(
         f"{forecast.sanitiser_summary})  |  Updated: {ts_awst.strftime('%Y-%m-%d %H:%M AWST')}"
     )
 
+    ops = forecast.operational_assumptions
+    cover_label_name = "EnergyGuard SLA" if config.pool.cover_type == "energyguard_sla" else (
+        "Solar Cover" if config.pool.cover_type == "standard_solar" else "Cover"
+    )
+    if ops.cover_on >= 0.99:
+        cover_status = f"ON (100% • {cover_label_name})"
+    elif ops.cover_on <= 0.01:
+        cover_status = "OFF (0%)"
+    else:
+        cover_status = f"PARTIAL ({ops.cover_on:.0%} • {cover_label_name})"
+    interlock_str = " | Cover Interlock: ON (-80%)" if ops.cover_interlock_active else ""
+    acid_str = f" | Auto Acid: {ops.auto_acid_doser_ml:.0f} mL/day" if ops.auto_acid_doser_ml > 0 else ""
+    assumptions_banner = (
+        f"Model Assumptions:  Cover: {cover_status}  |  "
+        f"Chlorinator: {ops.swc_output_pct:.0f}%  |  "
+        f"Pump Runtime: {ops.pump_hours:.1f} hr/day"
+        f"{interlock_str}{acid_str}"
+    )
+
     plt.rcParams.update(
         {
             "font.family": "sans-serif",
@@ -206,7 +225,7 @@ def generate_chemistry_chart(
     fig, (ax_fc, ax_ph, ax_wt, ax_wx) = plt.subplots(
         4,
         1,
-        figsize=(10.5, 11.4),
+        figsize=(10.5, 11.8),
         sharex=True,
         gridspec_kw={"height_ratios": [1.1, 1.1, 1.1, 0.95], "hspace": 0.17},
     )
@@ -217,9 +236,20 @@ def generate_chemistry_chart(
         fontsize=14,
         fontweight="bold",
         color="#1A2B3C",
-        y=0.978,
+        y=0.980,
     )
-    fig.text(0.5, 0.952, subtitle, ha="center", va="center", fontsize=8.8, color="#556677")
+    fig.text(0.5, 0.955, subtitle, ha="center", va="center", fontsize=8.8, color="#556677")
+    fig.text(
+        0.5,
+        0.928,
+        assumptions_banner,
+        ha="center",
+        va="center",
+        fontsize=9.0,
+        fontweight="bold",
+        color="#1A365D",
+        bbox=dict(boxstyle="round,pad=0.35", facecolor="#EBF4FF", edgecolor="#90CDF4", linewidth=0.9),
+    )
 
     def _style_axis(ax, title: str, ylabel: str) -> None:
         ax.set_facecolor("#FAFBFC")
@@ -510,7 +540,7 @@ def generate_chemistry_chart(
 
     ax_wx.set_xlim(x_min - timedelta(hours=10), x_max + timedelta(hours=10))
 
-    fig.subplots_adjust(left=0.08, right=0.92, top=0.92, bottom=0.065)
+    fig.subplots_adjust(left=0.08, right=0.92, top=0.892, bottom=0.062)
     fig.savefig(output_path, dpi=dpi)
     plt.close(fig)
     return output_path

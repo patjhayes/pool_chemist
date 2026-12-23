@@ -518,13 +518,18 @@ def test_google_doc_ingestion_with_prose_curly_quotes_and_multi_events(tmp_path:
 
 
 def test_sync_pull_state_uses_drive_output_state(tmp_path: Path):
+    from datetime import datetime
+    from pool_chemist.drive_sync import AWST
+
     local_state = tmp_path / "pool_state.json"
     output_copy = tmp_path / "latest_forecast.json"
     shutil.copy(STATE_PATH, local_state)
 
     # Create a newer state in Drive output/ with a distinct salt level (3123 ppm)
     remote_store = load_store(STATE_PATH)
-    remote_store.current_state = remote_store.current_state.model_copy(update={"salt_ppm": 3123.0})
+    remote_store.current_state = remote_store.current_state.model_copy(
+        update={"as_of": datetime.now(AWST).date(), "salt_ppm": 3123.0}
+    )
     remote_bytes = remote_store.model_dump_json(indent=2).encode("utf-8")
 
     inbox_id = "1zS7nuRP3gnWhtVLaT-Qihznuf9-QZI1d"
