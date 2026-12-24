@@ -9,9 +9,18 @@ on:
   workflow_dispatch:
     inputs:
       dry_run:
-        description: "Dry run (parse & simulate without writing to Drive)"
+        description: "Dry run (parse & simulate without writing to Drive or Pages)"
         type: boolean
         default: false
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: "pool-chemist-pages"
+  cancel-in-progress: false
 
 jobs:
   sync:
@@ -51,7 +60,7 @@ jobs:
             python3 main.py sync --pull-state
           fi
 
-      - name: Upload forecast & trends chart artifacts
+      - name: Upload forecast & dashboard workflow artifacts
         if: always()
         uses: actions/upload-artifact@v4
         with:
@@ -62,3 +71,32 @@ jobs:
             output/dashboard.html
           if-no-files-found: ignore
           retention-days: 14
+
+      - name: Stage GitHub Pages site
+        if: inputs.dry_run != true
+        run: |
+          mkdir -p pages_dist
+          cp output/dashboard.html pages_dist/index.html
+          cp output/chemistry_trends.png pages_dist/chemistry_trends.png
+
+      - name: Configure GitHub Pages
+        if: inputs.dry_run != true
+        uses: actions/configure-pages@v5
+
+      - name: Upload GitHub Pages artifact
+        if: inputs.dry_run != true
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: pages_dist
+
+  deploy:
+    needs: sync
+    if: inputs.dry_run != true
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy dashboard to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
