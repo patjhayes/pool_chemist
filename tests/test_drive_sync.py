@@ -264,10 +264,12 @@ def test_sync_chronological_ingestion_error_isolation_and_inplace_output(tmp_pat
     assert len(saved_store.dose_events) == len(initial_store.dose_events) + 1
     assert len(saved_store.strip_tests) == len(initial_store.strip_tests) + 1
 
-    # Output folder has 3 files created (forecast JSON, pool state JSON, trends chart PNG)
+    # Output folder has 4 files created (forecast JSON, pool state JSON, trends chart PNG, dashboard HTML)
     assert forecast1.chart_filename == "chemistry_trends.png"
+    assert forecast1.dashboard_filename == "dashboard.html"
     assert sorted(f.name for f in fake_drive.list_files(output_id)) == [
         "chemistry_trends.png",
+        "dashboard.html",
         "latest_forecast.json",
         "pool_state.json",
     ]
@@ -275,6 +277,7 @@ def test_sync_chronological_ingestion_error_isolation_and_inplace_output(tmp_pat
         ("create", output_id, "latest_forecast.json"),
         ("create", output_id, "pool_state.json"),
         ("create", output_id, "chemistry_trends.png"),
+        ("create", output_id, "dashboard.html"),
     ]
 
     # Second sync: must UPDATE existing output files in place (no duplicates!)
@@ -293,8 +296,9 @@ def test_sync_chronological_ingestion_error_isolation_and_inplace_output(tmp_pat
         ("update", output_id, "latest_forecast.json"),
         ("update", output_id, "pool_state.json"),
         ("update", output_id, "chemistry_trends.png"),
+        ("update", output_id, "dashboard.html"),
     ]
-    assert len(fake_drive.list_files(output_id)) == 3
+    assert len(fake_drive.list_files(output_id)) == 4
 
 
 def test_sync_dry_run_makes_no_drive_or_disk_mutations(tmp_path: Path):

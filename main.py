@@ -31,6 +31,7 @@ from pool_chemist.models import (
     ShopTestRecord,
     StripTestRecord,
 )
+from pool_chemist.dashboard import generate_dashboard_html
 from pool_chemist.plotting import generate_chemistry_chart
 from pool_chemist.recommender import (
     build_alerts_and_recommendations,
@@ -176,6 +177,8 @@ def _run_forecast_and_save(
     save_forecast(output, output_path)
     chart_path = output_path.parent / output.chart_filename
     generate_chemistry_chart(store, output, config, chart_path)
+    dashboard_path = output_path.parent / output.dashboard_filename
+    generate_dashboard_html(store, output, config, dashboard_path)
     return output
 
 

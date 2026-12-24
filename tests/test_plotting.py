@@ -122,3 +122,25 @@ def test_generate_chart_with_history_strips_doses_and_cover(tmp_path: Path):
     data = out_png.read_bytes()
     assert data.startswith(b"\x89PNG\r\n\x1a\n")
     assert len(data) > 25_000
+
+
+def test_generate_dashboard_html(tmp_path: Path):
+    """Confirm self-contained interactive dashboard.html renders cleanly with embedded data."""
+    from pool_chemist.dashboard import generate_dashboard_html
+
+    cfg = load_config(CONFIG_PATH)
+    store = load_store(STATE_PATH)
+    ops = default_operations_from_config(cfg)
+    forecast = _make_forecast(store, cfg, ops, start_date=date(2026, 12, 24))
+
+    out_html = tmp_path / "dashboard.html"
+    generate_dashboard_html(store, forecast, cfg, out_html)
+
+    assert out_html.exists()
+    html = out_html.read_text(encoding="utf-8")
+    assert "<!DOCTYPE html>" in html
+    assert "__POOL_DASHBOARD_JSON__" not in html
+    assert "Interactive What-If Simulator" in html
+    assert "Booragoon 20kL Fibreglass Pool" in html
+    assert "chartFc" in html and "chartTemp" in html
+

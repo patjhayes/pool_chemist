@@ -30,6 +30,7 @@ from .models import (
     ShopTestRecord,
     StripTestRecord,
 )
+from .dashboard import generate_dashboard_html
 from .plotting import generate_chemistry_chart
 from .recommender import (
     build_alerts_and_recommendations,
@@ -1127,8 +1128,11 @@ def run_sync(
         save_forecast(forecast_output, output_path)
         chart_path = output_path.parent / forecast_output.chart_filename
         generate_chemistry_chart(store, forecast_output, config, chart_path)
+        dashboard_path = output_path.parent / forecast_output.dashboard_filename
+        generate_dashboard_html(store, forecast_output, config, dashboard_path)
         client.upsert_file(folders.output_id, output_path.name, output_path, mime_type="application/json")
         client.upsert_file(folders.output_id, state_path.name, state_path, mime_type="application/json")
         client.upsert_file(folders.output_id, chart_path.name, chart_path, mime_type="image/png")
+        client.upsert_file(folders.output_id, dashboard_path.name, dashboard_path, mime_type="text/html")
 
     return forecast_output

@@ -384,6 +384,7 @@ class ForecastOutput(BaseModel):
     generated_at: datetime
     last_synced_at: Optional[datetime] = None
     chart_filename: str = "chemistry_trends.png"
+    dashboard_filename: str = "dashboard.html"
     ingested_files: List[IngestedFileSummary] = Field(default_factory=list)
     pool_name: str
     volume_litres: float

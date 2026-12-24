@@ -59,5 +59,6 @@ jobs:
           path: |
             output/latest_forecast.json
             output/chemistry_trends.png
+            output/dashboard.html
           if-no-files-found: ignore
           retention-days: 14
