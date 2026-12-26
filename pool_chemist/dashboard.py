@@ -163,10 +163,51 @@ def _build_dashboard_payload(
             for d in store.dose_events
             if x_min <= d.date <= x_max
         ],
+        "history": {
+            "shop_tests": [s.model_dump(mode="json") for s in sorted(store.shop_tests, key=lambda x: x.date)],
+            "strip_tests": [s.model_dump(mode="json") for s in sorted(store.strip_tests, key=lambda x: x.date)],
+            "temp_readings": [t.model_dump(mode="json") for t in sorted(store.temp_readings, key=lambda x: x.date)],
+            "dose_events": [
+                {
+                    **d.model_dump(mode="json"),
+                    "label": config.chemicals[d.chemical].label if d.chemical in config.chemicals else d.chemical,
+                }
+                for d in sorted(store.dose_events, key=lambda x: x.date)
+            ],
+            "chemical_totals": _summarize_chemical_totals(store, config),
+        },
         "forecast": [entry.model_dump(mode="json") for entry in forecast.forecast],
         "alerts": [a.model_dump(mode="json") for a in forecast.alerts],
         "recommendations": [r.model_dump(mode="json") for r in forecast.recommendations],
     }
+
+
+def _summarize_chemical_totals(store: PoolStore, config: AppConfig) -> List[Dict[str, Any]]:
+    """Aggregate cumulative chemical doses across all logged history."""
+    totals: Dict[str, Dict[str, Any]] = {}
+    for d in store.dose_events:
+        unit = d.unit.strip()
+        amt = float(d.amount)
+        # Normalize kg -> g and L -> mL for clean aggregation
+        if unit.lower() == "kg":
+            amt *= 1000.0
+            unit = "g"
+        elif unit.lower() == "l":
+            amt *= 1000.0
+            unit = "mL"
+        entry = totals.setdefault(
+            d.chemical,
+            {
+                "chemical": d.chemical,
+                "label": config.chemicals[d.chemical].label if d.chemical in config.chemicals else d.chemical,
+                "total_amount": 0.0,
+                "unit": unit,
+                "count": 0,
+            },
+        )
+        entry["total_amount"] = round(entry["total_amount"] + amt, 1)
+        entry["count"] += 1
+    return sorted(totals.values(), key=lambda x: (-x["count"], x["chemical"]))
 
 
 DASHBOARD_HTML_TEMPLATE = """<!DOCTYPE html>
@@ -439,6 +480,65 @@ DASHBOARD_HTML_TEMPLATE = """<!DOCTYPE html>
   .advice-ON { background: #dcfce7; color: #15803d; }
   .advice-ON_DAY_OFF_NIGHT { background: #fef3c7; color: #b45309; }
   .advice-OFF { background: #e2e8f0; color: #334155; }
+
+  .tab-bar {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 16px;
+    background: var(--card);
+    padding: 6px;
+    border-radius: 12px;
+    border: 1px solid var(--border);
+    box-shadow: var(--shadow);
+    width: fit-content;
+  }
+  .tab-btn {
+    border: none;
+    background: transparent;
+    color: var(--muted);
+    font-size: 0.88rem;
+    font-weight: 700;
+    padding: 8px 18px;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: all 0.15s ease;
+  }
+  .tab-btn:hover { color: var(--text); background: #f1f5f9; }
+  .tab-btn.active {
+    background: #0369a1;
+    color: #ffffff;
+    box-shadow: 0 2px 6px rgba(3, 105, 161, 0.25);
+  }
+  .tab-panel { display: none; }
+  .tab-panel.active { display: block; }
+
+  .filter-bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-bottom: 12px;
+  }
+  .filter-btn {
+    border: 1px solid var(--border);
+    background: #f8fafc;
+    color: var(--muted);
+    font-size: 0.78rem;
+    font-weight: 600;
+    padding: 4px 11px;
+    border-radius: 999px;
+    cursor: pointer;
+  }
+  .filter-btn.active {
+    background: #0369a1;
+    color: #fff;
+    border-color: #0369a1;
+  }
+  .type-shop { background: #dbeafe; color: #1d4ed8; }
+  .type-strip { background: #ffedd5; color: #c2410c; }
+  .type-dose { background: #dcfce7; color: #15803d; }
+  .type-temp { background: #ccfbf1; color: #0f766e; }
+  .type-cal { background: #f3e8ff; color: #7e22ce; }
+
   footer {
     text-align: center;
     font-size: 0.76rem;
@@ -460,85 +560,153 @@ DASHBOARD_HTML_TEMPLATE = """<!DOCTYPE html>
     <div class="meta-pills" id="assumptionsPills"></div>
   </header>
 
-  <section class="kpi-grid" id="kpiGrid"></section>
+  <nav class="tab-bar" role="tablist">
+    <button class="tab-btn active" id="btnTabForecast" data-tab="forecast" type="button">7-Day Forecast &amp; Simulator</button>
+    <button class="tab-btn" id="btnTabHistory" data-tab="history" type="button">Historical Tests &amp; Dosing</button>
+  </nav>
 
-  <section class="sim-bar">
-    <div class="sim-header">
-      <div class="sim-title">Interactive What-If Simulator (Live 7-Day Preview)</div>
-      <button class="btn-reset" id="resetSimBtn" type="button">Reset to Model Assumptions</button>
-    </div>
-    <div class="sim-grid">
-      <div class="control">
-        <label><span>Madimack InverCHLOR Output</span><span id="lblSwc">35%</span></label>
-        <input id="simSwc" type="range" min="0" max="100" step="5" />
-      </div>
-      <div class="control">
-        <label><span>Pump Runtime</span><span id="lblPump">6.0 hr/day</span></label>
-        <input id="simPump" type="range" min="1" max="12" step="0.5" />
-      </div>
-      <div class="control">
-        <label><span>EnergyGuard SLA Cover On</span><span id="lblCover">100%</span></label>
-        <input id="simCover" type="range" min="0" max="100" step="10" />
-      </div>
-      <div class="toggle-row">
-        <input id="simInterlock" type="checkbox" />
-        <label for="simInterlock" style="margin:0;cursor:pointer;">Cover Interlock (-80% SWC)</label>
-      </div>
-    </div>
-  </section>
+  <!-- ==================== FORECAST TAB ==================== -->
+  <div class="tab-panel active" id="tabForecast">
+    <section class="kpi-grid" id="kpiGrid"></section>
 
-  <section class="charts-grid">
-    <div class="card">
-      <h2>1. Free Chlorine (FC) <span id="fcTargetLbl"></span></h2>
-      <div class="chart-wrap"><canvas id="chartFc"></canvas></div>
-    </div>
-    <div class="card">
-      <h2>2. pH Level <span id="phTargetLbl"></span></h2>
-      <div class="chart-wrap"><canvas id="chartPh"></canvas></div>
-    </div>
-    <div class="card">
-      <h2>3. Water Temperature <span id="wtTargetLbl"></span></h2>
-      <div class="chart-wrap"><canvas id="chartTemp"></canvas></div>
-    </div>
-    <div class="card">
-      <h2>4. Booragoon Weather &amp; Evaporation <span id="wxSourceLbl"></span></h2>
-      <div class="chart-wrap"><canvas id="chartWx"></canvas></div>
-    </div>
-  </section>
+    <section class="sim-bar">
+      <div class="sim-header">
+        <div class="sim-title">Interactive What-If Simulator (Live 7-Day Preview)</div>
+        <button class="btn-reset" id="resetSimBtn" type="button">Reset to Model Assumptions</button>
+      </div>
+      <div class="sim-grid">
+        <div class="control">
+          <label><span>Madimack InverCHLOR Output</span><span id="lblSwc">35%</span></label>
+          <input id="simSwc" type="range" min="0" max="100" step="5" />
+        </div>
+        <div class="control">
+          <label><span>Pump Runtime</span><span id="lblPump">6.0 hr/day</span></label>
+          <input id="simPump" type="range" min="1" max="12" step="0.5" />
+        </div>
+        <div class="control">
+          <label><span>EnergyGuard SLA Cover On</span><span id="lblCover">100%</span></label>
+          <input id="simCover" type="range" min="0" max="100" step="10" />
+        </div>
+        <div class="toggle-row">
+          <input id="simInterlock" type="checkbox" />
+          <label for="simInterlock" style="margin:0;cursor:pointer;">Cover Interlock (-80% SWC)</label>
+        </div>
+      </div>
+    </section>
 
-  <section class="two-col">
-    <div class="card">
-      <h2>Alerts <span id="alertCount"></span></h2>
-      <div id="alertsList"></div>
-    </div>
-    <div class="card">
-      <h2>Prioritised Recommendations <span id="recCount"></span></h2>
-      <div id="recsList"></div>
-    </div>
-  </section>
+    <section class="charts-grid">
+      <div class="card">
+        <h2>1. Free Chlorine (FC) <span id="fcTargetLbl"></span></h2>
+        <div class="chart-wrap"><canvas id="chartFc"></canvas></div>
+      </div>
+      <div class="card">
+        <h2>2. pH Level <span id="phTargetLbl"></span></h2>
+        <div class="chart-wrap"><canvas id="chartPh"></canvas></div>
+      </div>
+      <div class="card">
+        <h2>3. Water Temperature <span id="wtTargetLbl"></span></h2>
+        <div class="chart-wrap"><canvas id="chartTemp"></canvas></div>
+      </div>
+      <div class="card">
+        <h2>4. Booragoon Weather &amp; Evaporation <span id="wxSourceLbl"></span></h2>
+        <div class="chart-wrap"><canvas id="chartWx"></canvas></div>
+      </div>
+    </section>
 
-  <section class="card">
-    <h2>7-Day Forecast &amp; EnergyGuard SLA Cover Advice <span id="tableSub"></span></h2>
-    <div class="table-wrap">
-      <table>
-        <thead>
-          <tr>
-            <th>Date</th>
-            <th>Max UV</th>
-            <th>Air (Min/Max)</th>
-            <th>Water Temp</th>
-            <th>Evap (L)</th>
-            <th>FC (ppm)</th>
-            <th>pH</th>
-            <th>Salt (ppm)</th>
-            <th>Cover Advice</th>
-            <th>Flags</th>
-          </tr>
-        </thead>
-        <tbody id="forecastTbody"></tbody>
-      </table>
-    </div>
-  </section>
+    <section class="two-col">
+      <div class="card">
+        <h2>Alerts <span id="alertCount"></span></h2>
+        <div id="alertsList"></div>
+      </div>
+      <div class="card">
+        <h2>Prioritised Recommendations <span id="recCount"></span></h2>
+        <div id="recsList"></div>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>7-Day Forecast &amp; EnergyGuard SLA Cover Advice <span id="tableSub"></span></h2>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Date</th>
+              <th>Max UV</th>
+              <th>Air (Min/Max)</th>
+              <th>Water Temp</th>
+              <th>Evap (L)</th>
+              <th>FC (ppm)</th>
+              <th>pH</th>
+              <th>Salt (ppm)</th>
+              <th>Cover Advice</th>
+              <th>Flags</th>
+            </tr>
+          </thead>
+          <tbody id="forecastTbody"></tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+
+  <!-- ==================== HISTORY TAB ==================== -->
+  <div class="tab-panel" id="tabHistory">
+    <section class="kpi-grid" id="histKpiGrid"></section>
+
+    <section class="charts-grid">
+      <div class="card">
+        <h2>1. All-Time FC &amp; pH Readings <span>Shop Tests vs Strips</span></h2>
+        <div class="chart-wrap"><canvas id="chartHistChem"></canvas></div>
+      </div>
+      <div class="card">
+        <h2>2. Chemical Dosage Over Time <span>All Logged Additions</span></h2>
+        <div class="chart-wrap"><canvas id="chartHistDoses"></canvas></div>
+      </div>
+      <div class="card">
+        <h2>3. Water Temperature History <span>Est. Bulk vs Raw 100mm Surface</span></h2>
+        <div class="chart-wrap"><canvas id="chartHistTemp"></canvas></div>
+      </div>
+      <div class="card">
+        <h2>4. Balance &amp; Minerals History <span>Salt, CH, TA &amp; CYA</span></h2>
+        <div class="chart-wrap"><canvas id="chartHistBalance"></canvas></div>
+      </div>
+    </section>
+
+    <section class="two-col">
+      <div class="card">
+        <h2>Cumulative Chemical Totals <span id="chemTotalsCount"></span></h2>
+        <div id="chemTotalsList"></div>
+      </div>
+      <div class="card">
+        <h2>Learned Calibration Multipliers <span id="calLastLbl"></span></h2>
+        <div id="calMultipliersList"></div>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>Chronological Event Log <span id="logCountLbl"></span></h2>
+      <div class="filter-bar" id="logFilterBar">
+        <button class="filter-btn active" data-filter="all" type="button">All</button>
+        <button class="filter-btn" data-filter="shop" type="button">Shop Tests</button>
+        <button class="filter-btn" data-filter="strip" type="button">Test Strips</button>
+        <button class="filter-btn" data-filter="dose" type="button">Chemical Doses</button>
+        <button class="filter-btn" data-filter="temp" type="button">Temperatures</button>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Date</th>
+              <th>Type</th>
+              <th>Measured / Action</th>
+              <th>Details</th>
+              <th>Notes</th>
+            </tr>
+          </thead>
+          <tbody id="historyLogTbody"></tbody>
+        </table>
+      </div>
+    </section>
+  </div>
 
   <footer>
     Generated by <strong>pool_chemist</strong> • Booragoon, WA (6154) • Official BOM Perth Forecast + Open-Meteo
@@ -922,6 +1090,244 @@ document.getElementById('resetSimBtn').addEventListener('click', () => {
   fcChart.update('none'); phChart.update('none'); tempChart.update('none'); wxChart.update('none');
   renderTable(DATA.forecast);
 });
+
+// ==================== TAB SWITCHING & HISTORY DASHBOARD ====================
+let historyRendered = false;
+function activateTab(tabName) {
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === tabName));
+  document.getElementById('tabForecast').classList.toggle('active', tabName === 'forecast');
+  document.getElementById('tabHistory').classList.toggle('active', tabName === 'history');
+  if (tabName === 'history') {
+    if (!historyRendered) {
+      renderHistoryDashboard();
+      historyRendered = true;
+    }
+    if (window.location.hash !== '#history') history.replaceState(null, '', '#history');
+  } else {
+    if (window.location.hash === '#history') history.replaceState(null, '', '#forecast');
+  }
+}
+document.querySelectorAll('.tab-btn').forEach(b => b.addEventListener('click', () => activateTab(b.dataset.tab)));
+
+function renderHistoryDashboard() {
+  const H = DATA.history;
+  const shop = H.shop_tests || [];
+  const strips = H.strip_tests || [];
+  const temps = H.temp_readings || [];
+  const doses = H.dose_events || [];
+  const totals = H.chemical_totals || [];
+
+  // 1. Historical KPI Summary Strip
+  const latestShop = shop.length ? shop[shop.length - 1].date : 'None';
+  const latestStrip = strips.length ? strips[strips.length - 1].date : 'None';
+  const avgBulk = temps.length
+    ? (temps.reduce((a, b) => a + b.estimated_bulk_temp_c, 0) / temps.length).toFixed(1) + ' °C'
+    : 'n/a';
+  const histKpis = [
+    { label: 'Shop Tests', val: String(shop.length), sub: `Latest: ${latestShop}`, badge: ['SHOP', 'type-shop'] },
+    { label: 'Test Strips', val: String(strips.length), sub: `Latest: ${latestStrip}`, badge: ['STRIP', 'type-strip'] },
+    { label: 'Chemical Doses', val: String(doses.length), sub: `${totals.length} product(s)`, badge: ['DOSE', 'type-dose'] },
+    { label: 'Temp Readings', val: String(temps.length), sub: `Avg Bulk: ${avgBulk}`, badge: ['TEMP', 'type-temp'] },
+    { label: 'Thermal Demand', val: `${Number(DATA.calibration.thermal_demand_multiplier).toFixed(2)}×`, sub: `UV ${Number(DATA.calibration.uv_decay_multiplier).toFixed(2)}× • Gain ${Number(DATA.calibration.thermal_gain_multiplier).toFixed(2)}×`, badge: ['CAL', 'type-cal'] }
+  ];
+  document.getElementById('histKpiGrid').innerHTML = histKpis.map(k => `
+    <div class="kpi">
+      <div class="kpi-label">${k.label}</div>
+      <div class="kpi-val">${k.val}</div>
+      <div class="kpi-target"><span>${k.sub}</span><span class="badge ${k.badge[1]}">${k.badge[0]}</span></div>
+    </div>`).join('');
+
+  // Helper: collect sorted unique ISO dates from arrays
+  const uniqDates = (...arrs) => Array.from(new Set(arrs.flat().map(x => x.date))).sort();
+
+  // 2. Chart 1: All-Time FC & pH Readings
+  const chemDates = uniqDates(shop, strips);
+  const byDate = (arr, field) => {
+    const m = {};
+    arr.forEach(x => { if (x[field] !== null && x[field] !== undefined) m[x.date] = x[field]; });
+    return chemDates.map(d => (d in m ? m[d] : null));
+  };
+  new Chart(document.getElementById('chartHistChem'), {
+    type: 'line',
+    data: {
+      labels: chemDates,
+      datasets: [
+        { label: 'Shop FC (ppm)', data: byDate(shop, 'free_chlorine_ppm'), borderColor: '#0284c7', backgroundColor: '#0284c7', yAxisID: 'y', pointRadius: 6, spanGaps: true, borderWidth: 2 },
+        { label: 'Strip FC (ppm)', data: byDate(strips, 'free_chlorine_ppm'), borderColor: '#f97316', backgroundColor: '#fff', yAxisID: 'y', pointStyle: 'triangle', pointRadius: 6.5, pointBorderWidth: 2, spanGaps: true, borderDash: [4, 3] },
+        { label: 'Shop pH', data: byDate(shop, 'ph'), borderColor: '#7c3aed', backgroundColor: '#7c3aed', yAxisID: 'y1', pointRadius: 5.5, spanGaps: true, borderWidth: 2 },
+        { label: 'Strip pH', data: byDate(strips, 'ph'), borderColor: '#a855f7', backgroundColor: '#fff', yAxisID: 'y1', pointStyle: 'triangle', pointRadius: 6, pointBorderWidth: 2, spanGaps: true, borderDash: [4, 3] }
+      ]
+    },
+    options: {
+      ...commonOpts,
+      scales: {
+        x: { grid: { display: false } },
+        y: { position: 'left', beginAtZero: true, suggestedMax: 5, title: { display: true, text: 'FC (ppm)' } },
+        y1: { position: 'right', suggestedMin: 6.8, suggestedMax: 8.0, grid: { drawOnChartArea: false }, title: { display: true, text: 'pH' } }
+      }
+    }
+  });
+
+  // 3. Chart 2: Chemical Dosage Over Time (Stacked Bar)
+  const doseDates = uniqDates(doses);
+  const chemKeys = Array.from(new Set(doses.map(d => d.chemical)));
+  const palette = ['#0284c7', '#16a34a', '#d97706', '#7c3aed', '#dc2626', '#0d9488', '#db2777'];
+  const doseDatasets = chemKeys.map((key, idx) => {
+    const sample = doses.find(d => d.chemical === key);
+    const shortLbl = `${key.replace(/_/g, ' ')} (${sample ? sample.unit : ''})`;
+    const sumMap = {};
+    doses.filter(d => d.chemical === key).forEach(d => {
+      let amt = Number(d.amount);
+      if ((d.unit || '').toLowerCase() === 'kg' || (d.unit || '').toLowerCase() === 'l') amt *= 1000;
+      sumMap[d.date] = (sumMap[d.date] || 0) + amt;
+    });
+    return {
+      label: shortLbl,
+      data: doseDates.map(dt => sumMap[dt] || 0),
+      backgroundColor: palette[idx % palette.length],
+      borderRadius: 4
+    };
+  });
+  new Chart(document.getElementById('chartHistDoses'), {
+    type: 'bar',
+    data: { labels: doseDates.length ? doseDates : ['No doses logged'], datasets: doseDatasets.length ? doseDatasets : [{ label: 'None', data: [0], backgroundColor: '#cbd5e1' }] },
+    options: {
+      ...commonOpts,
+      scales: {
+        x: { stacked: true, grid: { display: false } },
+        y: { stacked: true, beginAtZero: true, title: { display: true, text: 'Amount (mL or g)' } }
+      }
+    }
+  });
+
+  // 4. Chart 3: Water Temperature History (Bulk vs Raw 100mm Surface)
+  const tempDates = uniqDates(shop.filter(s => s.water_temp_c !== null), temps);
+  const mapLast = (arr, field) => {
+    const m = {};
+    arr.forEach(x => { if (x[field] !== null && x[field] !== undefined) m[x.date] = x[field]; });
+    return tempDates.map(d => (d in m ? m[d] : null));
+  };
+  new Chart(document.getElementById('chartHistTemp'), {
+    type: 'line',
+    data: {
+      labels: tempDates,
+      datasets: [
+        { label: 'Est. Bulk Temp (°C)', data: mapLast(temps, 'estimated_bulk_temp_c'), borderColor: '#0d9488', backgroundColor: '#0d9488', borderWidth: 2.4, pointRadius: 6, spanGaps: true },
+        { label: 'Raw Surface 100mm (°C)', data: mapLast(temps, 'raw_surface_reading_c'), borderColor: '#f59e0b', backgroundColor: '#fff', borderDash: [4, 3], pointStyle: 'rectRot', pointRadius: 6, pointBorderWidth: 2, spanGaps: true },
+        { label: 'Shop Temp (°C)', data: mapLast(shop, 'water_temp_c'), borderColor: '#991b1b', backgroundColor: '#991b1b', showLine: false, pointRadius: 6 }
+      ]
+    },
+    options: {
+      ...commonOpts,
+      plugins: { ...commonOpts.plugins, targetBandPlugin: { bandMin: t.water_temp[0], bandMax: t.water_temp[1], idealLine: 30.0 } },
+      scales: { x: { grid: { display: false } }, y: { suggestedMin: 18, suggestedMax: 36, title: { display: true, text: '°C' } } }
+    }
+  });
+
+  // 5. Chart 4: Balance & Minerals History (Salt, CH, TA, CYA)
+  const balDates = uniqDates(shop, strips);
+  new Chart(document.getElementById('chartHistBalance'), {
+    type: 'line',
+    data: {
+      labels: balDates,
+      datasets: [
+        { label: 'Salt (ppm)', data: byDate(shop, 'salt_ppm'), borderColor: '#0284c7', backgroundColor: '#0284c7', yAxisID: 'y1', pointRadius: 6, spanGaps: true },
+        { label: 'Calcium Hardness (ppm)', data: byDate(shop, 'calcium_hardness_ppm'), borderColor: '#16a34a', backgroundColor: '#16a34a', yAxisID: 'y', pointRadius: 5.5, spanGaps: true },
+        { label: 'Total Alkalinity (ppm)', data: balDates.map(d => { const sh = shop.find(x => x.date === d); const stp = strips.find(x => x.date === d && x.total_alkalinity_ppm != null); return sh ? sh.total_alkalinity_ppm : (stp ? stp.total_alkalinity_ppm : null); }), borderColor: '#7c3aed', backgroundColor: '#7c3aed', yAxisID: 'y', pointRadius: 5, spanGaps: true },
+        { label: 'CYA Stabiliser (ppm)', data: byDate(shop, 'cya_ppm'), borderColor: '#d97706', backgroundColor: '#d97706', yAxisID: 'y', pointRadius: 5, spanGaps: true }
+      ]
+    },
+    options: {
+      ...commonOpts,
+      scales: {
+        x: { grid: { display: false } },
+        y: { position: 'left', beginAtZero: true, suggestedMax: 300, title: { display: true, text: 'CH / TA / CYA (ppm)' } },
+        y1: { position: 'right', suggestedMin: 2000, suggestedMax: 4500, grid: { drawOnChartArea: false }, title: { display: true, text: 'Salt (ppm)' } }
+      }
+    }
+  });
+
+  // 6. Cumulative Chemical Totals
+  document.getElementById('chemTotalsCount').textContent = `${doses.length} total additions`;
+  document.getElementById('chemTotalsList').innerHTML = totals.length
+    ? totals.map(c => `
+        <div class="list-item">
+          <span class="badge type-dose">${c.count}×</span>
+          <div>
+            <div><strong>${c.label}</strong> — ${Number(c.total_amount).toLocaleString()} ${c.unit}</div>
+            <div class="item-sub">Key: ${c.chemical}</div>
+          </div>
+        </div>`).join('')
+    : '<div class="item-sub">No chemical doses logged yet.</div>';
+
+  // 7. Calibration Multipliers & Recent Notes
+  const cal = DATA.calibration;
+  document.getElementById('calLastLbl').textContent = cal.last_calibrated ? `Last calibrated: ${cal.last_calibrated}` : 'Baseline';
+  const calNotes = (cal.notes || []).slice(-6).reverse();
+  document.getElementById('calMultipliersList').innerHTML = `
+    <div class="list-item">
+      <span class="badge type-cal">MULT</span>
+      <div>
+        <div><strong>UV Decay:</strong> ${Number(cal.uv_decay_multiplier).toFixed(3)}× &nbsp;|&nbsp; <strong>Thermal Demand:</strong> ${Number(cal.thermal_demand_multiplier).toFixed(3)}× &nbsp;|&nbsp; <strong>pH Drift:</strong> ${Number(cal.ph_drift_multiplier).toFixed(3)}× &nbsp;|&nbsp; <strong>SLA Heat Gain:</strong> ${Number(cal.thermal_gain_multiplier).toFixed(3)}×</div>
+        <div class="item-sub">Automatically nudged from shop tests, weekly strips, and thermometer logs.</div>
+      </div>
+    </div>` + calNotes.map(n => `<div class="list-item"><span class="badge badge-info">LOG</span><div class="item-sub" style="margin:0;color:var(--text);">${n}</div></div>`).join('');
+
+  // 8. Unified Chronological Event Log (Newest First)
+  const unified = [];
+  shop.forEach(s => unified.push({
+    date: s.date, kind: 'shop', badge: 'SHOP TEST', cls: 'type-shop',
+    summary: `FC ${s.free_chlorine_ppm} | pH ${s.ph} | TA ${s.total_alkalinity_ppm} | Salt ${Math.round(s.salt_ppm)}`,
+    details: `CYA ${s.cya_ppm} | CH ${s.calcium_hardness_ppm ?? '-'} | Phos ${s.phosphates_ppm ?? '-'} | Temp ${s.water_temp_c ?? '-'}°C`,
+    notes: `${s.source}${s.notes ? ' — ' + s.notes : ''}`
+  }));
+  strips.forEach(s => unified.push({
+    date: s.date, kind: 'strip', badge: 'TEST STRIP', cls: 'type-strip',
+    summary: `FC ${s.free_chlorine_ppm ?? '-'} | pH ${s.ph ?? '-'} | TA ${s.total_alkalinity_ppm ?? '-'}`,
+    details: `CYA ${s.cya_ppm ?? '-'} | TH ${s.total_hardness_ppm ?? '-'}${s.water_temp_c != null ? ' | Temp ' + s.water_temp_c + '°C' : ''}`,
+    notes: s.notes || ''
+  }));
+  doses.forEach(d => unified.push({
+    date: d.date, kind: 'dose', badge: 'DOSE', cls: 'type-dose',
+    summary: `${Number(d.amount).toLocaleString()} ${d.unit} ${d.label}`,
+    details: d.chemical,
+    notes: d.notes || ''
+  }));
+  temps.forEach(tm => unified.push({
+    date: tm.date, kind: 'temp', badge: 'TEMP', cls: 'type-temp',
+    summary: `Bulk ${tm.estimated_bulk_temp_c.toFixed(1)} °C (raw ${tm.raw_surface_reading_c.toFixed(1)} °C)`,
+    details: `Offset -${tm.stratification_offset_applied_c.toFixed(1)} °C | Pump ${tm.pump_running ? 'ON' : 'OFF'} | Cover ${Math.round(tm.cover_on * 100)}%`,
+    notes: tm.notes || ''
+  }));
+  unified.sort((a, b) => b.date.localeCompare(a.date));
+
+  function renderLogTable(filter) {
+    const rows = filter === 'all' ? unified : unified.filter(r => r.kind === filter);
+    document.getElementById('logCountLbl').textContent = `${rows.length} entries`;
+    document.getElementById('historyLogTbody').innerHTML = rows.length
+      ? rows.map(r => `
+          <tr>
+            <td><strong>${r.date}</strong></td>
+            <td><span class="badge ${r.cls}">${r.badge}</span></td>
+            <td><strong>${r.summary}</strong></td>
+            <td style="color:#475569;">${r.details}</td>
+            <td style="white-space:normal;max-width:320px;color:#64748b;">${r.notes}</td>
+          </tr>`).join('')
+      : '<tr><td colspan="5" style="color:#64748b;">No entries for this filter yet.</td></tr>';
+  }
+  renderLogTable('all');
+  document.querySelectorAll('#logFilterBar .filter-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('#logFilterBar .filter-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      renderLogTable(btn.dataset.filter);
+    });
+  });
+}
+
+if (window.location.hash === '#history') {
+  activateTab('history');
+}
 </script>
 </body>
 </html>

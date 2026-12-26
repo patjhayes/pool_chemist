@@ -141,6 +141,11 @@ def test_generate_dashboard_html(tmp_path: Path):
     assert "<!DOCTYPE html>" in html
     assert "__POOL_DASHBOARD_JSON__" not in html
     assert "Interactive What-If Simulator" in html
+    assert "Historical Tests &amp; Dosing" in html or "Historical Tests & Dosing" in html
     assert "Booragoon 20kL Fibreglass Pool" in html
     assert "chartFc" in html and "chartTemp" in html
+    assert "chartHistChem" in html and "chartHistDoses" in html
+    assert "chartHistTemp" in html and "chartHistBalance" in html
+    assert "historyLogTbody" in html
+    assert '"chemical_totals"' in html
 
