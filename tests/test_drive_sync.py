@@ -173,7 +173,7 @@ def test_sync_chronological_ingestion_error_isolation_and_inplace_output(tmp_pat
 
     # Intentionally unsorted input list to verify chronological ordering by createdTime:
     # 1) 2026-12-23T08:00Z dose_20261223.json (+400 mL liquid chlorine)
-    # 2) 2026-12-24T09:00Z ops_20261224.json (pump 7h, SWC 45%, cover 0.8, interlock True)
+    # 2) 2026-12-24T09:00Z ops_20261224.json (pump 7h, SWC 45%, cover 0.8)
     # 3) 2026-12-25T10:00Z bad_event.json (malformed -> stays in inbox)
     # 4) 2026-12-26T11:00Z strip_20261226.json (soft validation checkpoint)
     inbox_files = [
@@ -211,7 +211,6 @@ def test_sync_chronological_ingestion_error_isolation_and_inplace_output(tmp_pat
                 "pump_hours": 7.0,
                 "swc_output_pct": 45,
                 "cover_on": 0.8,
-                "cover_interlock_active": True,
                 "auto_acid_doser_ml_per_day": 20,
             }).encode("utf-8"),
         ),
@@ -259,7 +258,6 @@ def test_sync_chronological_ingestion_error_isolation_and_inplace_output(tmp_pat
     assert saved_store.current_operations.pump_hours == 7.0
     assert saved_store.current_operations.swc_output_pct == 45.0
     assert saved_store.current_operations.cover_on == pytest.approx(0.8)
-    assert saved_store.current_operations.cover_interlock_active is True
     assert saved_store.current_operations.auto_acid_doser_ml == 20.0
     assert len(saved_store.dose_events) == len(initial_store.dose_events) + 1
     assert len(saved_store.strip_tests) == len(initial_store.strip_tests) + 1

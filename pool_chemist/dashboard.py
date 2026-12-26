@@ -101,7 +101,6 @@ def _build_dashboard_payload(
         "sanitiser": {
             "summary": forecast.sanitiser_summary,
             "rated_g_per_hr": config.sanitiser.effective_rated_g_per_hr,
-            "cover_mode_reduction": config.sanitiser.cover_mode_reduction,
             "min_salt": config.sanitiser.min_operating_salt_ppm,
             "rec_salt": config.sanitiser.recommended_salt_ppm,
             "max_salt": config.sanitiser.max_operating_salt_ppm,
@@ -587,10 +586,6 @@ DASHBOARD_HTML_TEMPLATE = """<!DOCTYPE html>
           <label><span>EnergyGuard SLA Cover On</span><span id="lblCover">100%</span></label>
           <input id="simCover" type="range" min="0" max="100" step="10" />
         </div>
-        <div class="toggle-row">
-          <input id="simInterlock" type="checkbox" />
-          <label for="simInterlock" style="margin:0;cursor:pointer;">Cover Interlock (-80% SWC)</label>
-        </div>
       </div>
     </section>
 
@@ -773,7 +768,6 @@ function renderAssumptionsPills(ops) {
     `<strong>Cover:</strong> ${coverStr}`,
     `<strong>Chlorinator:</strong> ${Math.round(ops.swc_output_pct)}%`,
     `<strong>Pump Runtime:</strong> ${Number(ops.pump_hours).toFixed(1)} hr/day`,
-    `<strong>Interlock:</strong> ${ops.cover_interlock_active ? 'ON (-80%)' : 'OFF'}`,
     `<strong>Weather:</strong> ${DATA.weather_source}`,
     `<strong>Next Shop Test:</strong> ${DATA.next_shop_test_due || 'Not set'}`
   ];
@@ -946,13 +940,11 @@ renderTable(DATA.forecast);
 const simSwc = document.getElementById('simSwc');
 const simPump = document.getElementById('simPump');
 const simCover = document.getElementById('simCover');
-const simInterlock = document.getElementById('simInterlock');
 
 function syncControlsToDefaults() {
   simSwc.value = DATA.operations.swc_output_pct;
   simPump.value = DATA.operations.pump_hours;
   simCover.value = Math.round(DATA.operations.cover_on * 100);
-  simInterlock.checked = Boolean(DATA.operations.cover_interlock_active);
   updateControlLabels();
 }
 function updateControlLabels() {
@@ -966,14 +958,12 @@ function runWhatIf() {
   const swcPct = Number(simSwc.value);
   const pumpHrs = Number(simPump.value);
   const coverFrac = Number(simCover.value) / 100.0;
-  const interlock = simInterlock.checked;
 
   renderAssumptionsPills({
     ...DATA.operations,
     swc_output_pct: swcPct,
     pump_hours: pumpHrs,
-    cover_on: coverFrac,
-    cover_interlock_active: interlock
+    cover_on: coverFrac
   });
 
   const p = DATA.model_params;
@@ -1025,8 +1015,7 @@ function runWhatIf() {
     let salFactor = 1.0;
     if (salt < san.min_salt || salt > san.max_salt) salFactor = 0.0;
     else if (salt < san.rec_salt) salFactor = san.low_salt_frac + ((salt - san.min_salt) / (san.rec_salt - san.min_salt)) * (1.0 - san.low_salt_frac);
-    const ilFactor = interlock ? (1.0 - san.cover_mode_reduction * coverFrac) : 1.0;
-    const cl2G = san.rated_g_per_hr * salFactor * (swcPct / 100.0) * ilFactor * pumpHrs;
+    const cl2G = san.rated_g_per_hr * salFactor * (swcPct / 100.0) * pumpHrs;
     const fcGen = cl2G / (volL / 1000.0);
 
     // UV & demand
@@ -1079,7 +1068,7 @@ function runWhatIf() {
 }
 
 syncControlsToDefaults();
-[simSwc, simPump, simCover, simInterlock].forEach(el => el.addEventListener('input', runWhatIf));
+[simSwc, simPump, simCover].forEach(el => el.addEventListener('input', runWhatIf));
 document.getElementById('resetSimBtn').addEventListener('click', () => {
   syncControlsToDefaults();
   renderAssumptionsPills(DATA.operations);

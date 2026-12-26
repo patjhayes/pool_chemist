@@ -52,8 +52,6 @@ sanitiser:
   min_operating_salt_ppm: 1200
   max_operating_salt_ppm: 6000
   low_salt_output_fraction: 0.45  # 9 / 20 = 0.45 at 1,200 ppm
-  # Built-in Pool Cover mode reduces output % by 80% when interlock is wired & active
-  cover_mode_reduction: 0.80
   # Optional Madimack automatic pH acid doser (0 = not installed; adjustable in 10 mL increments)
   auto_acid_doser_ml_per_day: 0
 
@@ -62,7 +60,6 @@ operations_defaults:
   swc_output_pct: 50.0
   # bool or float 0.0..1.0 (fraction of daylight hours covered)
   cover_on: 1.0
-  cover_interlock_active: false
 
 targets:
   free_chlorine_ppm: [2.0, 4.0]

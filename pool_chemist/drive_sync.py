@@ -198,10 +198,6 @@ class GeminiOpsUpdateEvent(BaseModel):
         le=1.0,
         validation_alias=AliasChoices("cover_on", "cover", "cover_fraction"),
     )
-    cover_interlock_active: Optional[bool] = Field(
-        default=None,
-        validation_alias=AliasChoices("cover_interlock_active", "cover_interlock", "cover_mode"),
-    )
     auto_acid_doser_ml_per_day: Optional[float] = Field(
         default=None,
         ge=0.0,
@@ -837,8 +833,6 @@ def _apply_ops_update(store: PoolStore, ev: GeminiOpsUpdateEvent, config: AppCon
         updates["swc_output_pct"] = ev.swc_output_pct
     if ev.cover_on is not None:
         updates["cover_on"] = ev.cover_on
-    if ev.cover_interlock_active is not None:
-        updates["cover_interlock_active"] = ev.cover_interlock_active
     if ev.auto_acid_doser_ml_per_day is not None:
         updates["auto_acid_doser_ml"] = ev.auto_acid_doser_ml_per_day
     updated_ops = base.model_copy(update=updates)
@@ -928,7 +922,6 @@ def _apply_gemini_event(
         details = (
             f"Ops {ev.date}: pump={new_ops.pump_hours}h, "
             f"SWC={new_ops.swc_output_pct}%, cover={new_ops.cover_on:.0%}, "
-            f"interlock={new_ops.cover_interlock_active}, "
             f"acid_doser={new_ops.auto_acid_doser_ml}mL/d"
         )
         return store, "json_ops_update", details

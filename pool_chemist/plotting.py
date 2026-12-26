@@ -205,13 +205,12 @@ def generate_chemistry_chart(
         cover_status = "OFF (0%)"
     else:
         cover_status = f"PARTIAL ({ops.cover_on:.0%} • {cover_label_name})"
-    interlock_str = " | Cover Interlock: ON (-80%)" if ops.cover_interlock_active else ""
     acid_str = f" | Auto Acid: {ops.auto_acid_doser_ml:.0f} mL/day" if ops.auto_acid_doser_ml > 0 else ""
     assumptions_banner = (
         f"Model Assumptions:  Cover: {cover_status}  |  "
         f"Chlorinator: {ops.swc_output_pct:.0f}%  |  "
         f"Pump Runtime: {ops.pump_hours:.1f} hr/day"
-        f"{interlock_str}{acid_str}"
+        f"{acid_str}"
     )
 
     plt.rcParams.update(

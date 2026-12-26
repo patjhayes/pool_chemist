@@ -68,7 +68,6 @@ class SanitiserConfig(BaseModel):
     min_operating_salt_ppm: float = 1200.0
     max_operating_salt_ppm: float = 6000.0
     low_salt_output_fraction: float = 0.45
-    cover_mode_reduction: float = 0.80
     auto_acid_doser_ml_per_day: float = 0.0
 
     @property
@@ -95,7 +94,6 @@ class OperationsDefaults(BaseModel):
     pump_hours: float = 6.0
     swc_output_pct: float = 50.0
     cover_on: Union[bool, float] = 1.0
-    cover_interlock_active: bool = False
 
 
 class TargetRanges(BaseModel):
@@ -232,7 +230,6 @@ class OperationalDay(BaseModel):
     pump_hours: float = Field(ge=0.0, le=24.0)
     swc_output_pct: float = Field(ge=0.0, le=100.0)
     cover_on: float = Field(default=0.0, ge=0.0, le=1.0)
-    cover_interlock_active: bool = False
     auto_acid_doser_ml: float = Field(default=0.0, ge=0.0)
     cover_off_windows: List[str] = Field(default_factory=list)
     bather_hours: float = Field(default=0.0, ge=0.0)

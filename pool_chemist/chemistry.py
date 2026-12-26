@@ -284,16 +284,10 @@ def step_day(
 
     # 4. Madimack InverCHLOR chlorine generation
     sal_factor = salinity_output_factor(working.salt_ppm, sanitiser)
-    interlock_factor = (
-        1.0 - sanitiser.cover_mode_reduction * ops.cover_on
-        if ops.cover_interlock_active
-        else 1.0
-    )
     effective_g_per_hr = (
         sanitiser.effective_rated_g_per_hr
         * sal_factor
         * (ops.swc_output_pct / 100.0)
-        * interlock_factor
     )
     cl2_generated_g = effective_g_per_hr * ops.pump_hours
     # 1 g Cl2 in 1,000 L = 1 ppm -> in 20,000 L, 20 g = 1 ppm
@@ -431,6 +425,5 @@ def default_operations_from_config(config: AppConfig) -> OperationalDay:
         pump_hours=config.operations_defaults.pump_hours,
         swc_output_pct=config.operations_defaults.swc_output_pct,
         cover_on=config.operations_defaults.cover_on,
-        cover_interlock_active=config.operations_defaults.cover_interlock_active,
         auto_acid_doser_ml=config.sanitiser.auto_acid_doser_ml_per_day,
     )

@@ -3,13 +3,13 @@
 A lightweight, daily time-step mass-balance pool chemistry model tailored for a **20,000 L fibreglass saltwater pool** in **Booragoon, WA (6154)** running a **Madimack InverCHLOR** salt & mineral chlorinator, with unattended **Google Drive sync** acting as the backend for a Gemini `pool-chemist` skill.
 
 ## Features
-- **Madimack InverCHLOR physics:** Supports InverCHLOR `10`, `20` (default), `30`, and `40` g/hr models, linear salinity output scaling between 1,200–3,000+ ppm (45% to 100% rated output), Pool Cover Mode interlock (-80% output), and optional automatic pH acid doser (10 mL increments).
+- **Madimack InverCHLOR physics:** Supports InverCHLOR `10`, `20` (default), `30`, and `40` g/hr models, linear salinity output scaling between 1,200–3,000+ ppm (45% to 100% rated output), and optional automatic pH acid doser (10 mL increments).
 - **Live & offline weather:** Pulls daily UV index, max/min ambient temperature, and rainfall for Booragoon (`-32.036, 115.833`, `Australia/Perth`) from the free Open-Meteo API, with clean fallback to local CSV/JSON files (`--weather-file`) or Booragoon seasonal climate averages (`--offline`).
 - **Two-tier calibration:**
   - **4-weekly shop tests (`log-shop` or Pool Assist PDF in Drive `inbox/`):** Hard-resets all state variables to Pool Assist photometric readings and nudges UV decay / pH drift multipliers.
   - **Weekly test strips (`log-strip` or `strip_*.json` in Drive `inbox/`):** Soft-validation checkpoints that gently nudge drift multipliers and blend FC/pH without overwriting high-precision shop values (Salt, Hardness, Phosphates).
   - **Chemical dosing (`log-dose` or `dose_*.json`):** Applies exact 20,000 L stoichiometry for liquid chlorine, cal-hypo, 32% hydrochloric acid, sodium bicarbonate, soda ash, CYA stabiliser, calcium chloride, pool salt, and phosphate remover.
-  - **Operational updates (`ops_*.json`):** Updates daily `pump_hours`, `swc_output_pct`, `cover_on`, `cover_interlock_active`, and `auto_acid_doser_ml_per_day` in `data/pool_state.json`.
+  - **Operational updates (`ops_*.json`):** Updates daily `pump_hours`, `swc_output_pct`, `cover_on`, and `auto_acid_doser_ml_per_day` in `data/pool_state.json`.
 - **Unattended Google Drive Sync (`python3 main.py sync`):**
   - Polls `inbox/` oldest-first, ingests Pool Assist `.pdf` reports and Gemini `.json` event logs, moves processed files to `processed/` (leaving failed files in `inbox/` with logged errors), runs a 7-day Open-Meteo forecast, and updates `latest_forecast.json` & `pool_state.json` **in place** inside `output/`.
 
@@ -22,7 +22,7 @@ cd pool_chemist
 pip install -r requirements.txt
 ```
 
-Configure pool specs, InverCHLOR model size (`inverchlor_model` / `rated_g_per_hr`), cover interlock, optional pH doser, and Google Drive folder IDs in [`config.yaml`](config.yaml).
+Configure pool specs, InverCHLOR model size (`inverchlor_model` / `rated_g_per_hr`), optional pH doser, and Google Drive folder IDs in [`config.yaml`](config.yaml).
 
 ---
 
@@ -107,7 +107,6 @@ Drop any of these JSON files into `inbox/` from your Gemini `pool-chemist` skill
   "pump_hours": 7.0,
   "swc_output_pct": 45,
   "cover_on": 0.8,
-  "cover_interlock_active": true,
   "auto_acid_doser_ml_per_day": 0
 }
 ```
@@ -119,7 +118,7 @@ Drop any of these JSON files into `inbox/` from your Gemini `pool-chemist` skill
 ### Run a 7-day forecast
 ```bash
 python3 main.py predict --days 7
-python3 main.py predict --days 7 --pump-hours 8 --swc-output 70 --cover-on 0.8 --cover-interlock
+python3 main.py predict --days 7 --pump-hours 8 --swc-output 70 --cover-on 0.8
 python3 main.py predict --days 7 --weather-file data/sample_weather.csv --offline
 ```
 

@@ -278,13 +278,6 @@ def build_alerts_and_recommendations(
             )
 
         if avg_uv >= 8.0 and ops.cover_on < 0.5:
-            interlock_note = (
-                " Note: InverCHLOR Cover Mode interlock is active (-80% output while covered), "
-                "so verify FC after covering."
-                if ops.cover_interlock_active
-                else " If using a pool cover, consider enabling InverCHLOR Cover Mode (-80% output) "
-                "or lowering SWC % so FC does not overshoot."
-            )
             recs.append(
                 Recommendation(
                     priority="low",
@@ -293,7 +286,10 @@ def build_alerts_and_recommendations(
                         f"Use the pool cover during peak UV hours (forecast avg UV {avg_uv:.1f}) "
                         "to cut UV chlorine burn-off by ~85% and reduce evaporation."
                     ),
-                    rationale=f"High Booragoon summer UV drives heavy daily FC loss.{interlock_note}",
+                    rationale=(
+                        "High Booragoon summer UV drives heavy daily FC loss. "
+                        "When using a pool cover, lower SWC % so FC does not overshoot."
+                    ),
                 )
             )
 

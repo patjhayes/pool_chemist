@@ -112,7 +112,7 @@ def test_generate_chart_with_history_strips_doses_and_cover(tmp_path: Path):
         allow_network=False,
     )
 
-    ops = OperationalDay(pump_hours=6.0, swc_output_pct=45.0, cover_on=0.8, cover_interlock_active=True)
+    ops = OperationalDay(pump_hours=6.0, swc_output_pct=45.0, cover_on=0.8)
     forecast = _make_forecast(store, cfg, ops, start_date=date(2026, 12, 28))
 
     out_png = tmp_path / "chemistry_trends_rich.png"
@@ -148,4 +148,6 @@ def test_generate_dashboard_html(tmp_path: Path):
     assert "chartHistTemp" in html and "chartHistBalance" in html
     assert "historyLogTbody" in html
     assert '"chemical_totals"' in html
+    assert "simInterlock" not in html
+    assert "Cover Interlock" not in html
 

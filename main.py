@@ -76,7 +76,6 @@ def _run_forecast_and_save(
     pump_hours: Optional[float] = None,
     swc_output: Optional[float] = None,
     cover_on: Optional[str] = None,
-    cover_interlock: Optional[bool] = None,
     acid_doser_ml: Optional[float] = None,
     weather_file: Optional[Path] = None,
     offline: bool = False,
@@ -89,9 +88,6 @@ def _run_forecast_and_save(
         pump_hours=pump_hours if pump_hours is not None else base_ops.pump_hours,
         swc_output_pct=swc_output if swc_output is not None else base_ops.swc_output_pct,
         cover_on=_parse_cover_on(cover_on, base_ops.cover_on),
-        cover_interlock_active=(
-            cover_interlock if cover_interlock is not None else base_ops.cover_interlock_active
-        ),
         auto_acid_doser_ml=(
             acid_doser_ml if acid_doser_ml is not None else base_ops.auto_acid_doser_ml
         ),
@@ -190,7 +186,6 @@ def _print_forecast_summary(output: ForecastOutput, output_path: Path) -> None:
         f"Operations: pump={output.operational_assumptions.pump_hours:.1f}h, "
         f"SWC={output.operational_assumptions.swc_output_pct:.0f}%, "
         f"cover={output.operational_assumptions.cover_on:.0%}, "
-        f"interlock={output.operational_assumptions.cover_interlock_active}, "
         f"acid_doser={output.operational_assumptions.auto_acid_doser_ml:.0f}mL/d"
     )
     click.echo(f"Weather   : {output.weather_source}")
@@ -246,7 +241,6 @@ def cli(ctx: click.Context, config_path: Path, state_path: Path, output_path: Pa
 @click.option("--pump-hours", type=float, default=None, help="Daily pump runtime in hours.")
 @click.option("--swc-output", type=float, default=None, help="InverCHLOR output percentage (0-100).")
 @click.option("--cover-on", type=str, default=None, help="Cover on: true/false or daylight fraction (0.0-1.0).")
-@click.option("--cover-interlock/--no-cover-interlock", default=None, help="Madimack Cover Mode interlock active (-80% output).")
 @click.option("--acid-doser-ml", type=float, default=None, help="Optional auto pH acid doser mL/day.")
 @click.option("--weather-file", type=click.Path(path_type=Path), default=None, help="Offline CSV/JSON weather file.")
 @click.option("--offline", is_flag=True, default=False, help="Skip Open-Meteo API and use file/seasonal fallback.")
@@ -258,7 +252,6 @@ def predict(
     pump_hours: Optional[float],
     swc_output: Optional[float],
     cover_on: Optional[str],
-    cover_interlock: Optional[bool],
     acid_doser_ml: Optional[float],
     weather_file: Optional[Path],
     offline: bool,
@@ -273,7 +266,6 @@ def predict(
         pump_hours=pump_hours,
         swc_output=swc_output,
         cover_on=cover_on,
-        cover_interlock=cover_interlock,
         acid_doser_ml=acid_doser_ml,
         weather_file=weather_file,
         offline=offline,

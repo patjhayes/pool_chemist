@@ -44,27 +44,22 @@ def test_madimack_inverchlor_salinity_curve():
     assert salinity_output_factor(6500.0, san) == 0.0
 
 
-def test_cover_and_cover_interlock_dynamics():
+def test_cover_uv_protection_dynamics():
     cfg = load_config(CONFIG_PATH)
     store = load_store(STATE_PATH)
     state = store.current_state.model_copy(update={"free_chlorine_ppm": 3.0, "total_chlorine_ppm": 3.14})
     wday = WeatherDay(date=date(2026, 12, 24), uv_index_max=11.5, temp_max_c=32.0, temp_min_c=18.0, rainfall_mm=0.0)
     cal = CalibrationState()
 
-    # Uncovered vs covered (no interlock): cover cuts UV loss dramatically -> higher end FC
-    ops_open = OperationalDay(pump_hours=8.0, swc_output_pct=50.0, cover_on=0.0, cover_interlock_active=False)
-    ops_cov = OperationalDay(pump_hours=8.0, swc_output_pct=50.0, cover_on=1.0, cover_interlock_active=False)
-    ops_interlock = OperationalDay(pump_hours=8.0, swc_output_pct=50.0, cover_on=1.0, cover_interlock_active=True)
+    # Uncovered vs covered: cover cuts UV loss dramatically -> higher end FC
+    ops_open = OperationalDay(pump_hours=8.0, swc_output_pct=50.0, cover_on=0.0)
+    ops_cov = OperationalDay(pump_hours=8.0, swc_output_pct=50.0, cover_on=1.0)
 
     st_open, br_open = step_day(state, wday, ops_open, cfg, cal)
     st_cov, br_cov = step_day(state, wday, ops_cov, cfg, cal)
-    st_int, br_int = step_day(state, wday, ops_interlock, cfg, cal)
 
     assert br_cov.fc_uv_loss_ppm < br_open.fc_uv_loss_ppm * 0.35
     assert st_cov.free_chlorine_ppm > st_open.free_chlorine_ppm
-    # Cover interlock reduces SWC output by 80% (to 20% of nominal)
-    assert br_int.chlorine_generated_g == pytest.approx(br_cov.chlorine_generated_g * 0.20, rel=1e-2)
-    assert st_int.free_chlorine_ppm < st_cov.free_chlorine_ppm
 
 
 def test_auto_acid_doser_and_ph_drift():
