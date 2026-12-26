@@ -94,9 +94,10 @@ model_parameters:
   cover_uv_reduction: 0.85
   energyguard_sla_uv_reduction: 0.90
   # Thermal & organic baseline demand (ppm/day at 20 C, low phosphates)
-  base_organic_demand_ppm_per_day: 0.20
+  # At 31-34 C summer water temp with Q10=2.0, gives ~1.0-1.2 ppm/day realistic demand
+  base_organic_demand_ppm_per_day: 0.45
   # Thermal multiplier per 10 C above 20 C (Q10-style)
-  thermal_q10: 1.55
+  thermal_q10: 2.0
   # Extra daily FC demand per 1.0 ppm of phosphates above 0.2 ppm
   phosphate_demand_ppm_per_ppm: 0.85
   # pH dynamics (calibrated for TA ~100 ppm; scaled inversely by TA/100)

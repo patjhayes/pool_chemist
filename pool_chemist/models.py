@@ -120,8 +120,8 @@ class ModelParameters(BaseModel):
     cya_shield_factor: float = 0.145
     cover_uv_reduction: float = 0.85
     energyguard_sla_uv_reduction: float = 0.90
-    base_organic_demand_ppm_per_day: float = 0.20
-    thermal_q10: float = 1.55
+    base_organic_demand_ppm_per_day: float = 0.45
+    thermal_q10: float = 2.0
     phosphate_demand_ppm_per_ppm: float = 0.85
     ph_rise_per_100g_cl2: float = 0.065
     base_co2_ph_rise_per_day: float = 0.045

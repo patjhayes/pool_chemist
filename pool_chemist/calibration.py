@@ -65,23 +65,33 @@ def _nudge_multipliers(
     config: AppConfig,
     label: str,
     obs_date: date,
+    cover_on: float = 0.0,
 ) -> None:
-    """Gently nudge uv_decay_multiplier and ph_drift_multiplier from prediction error."""
+    """Nudge uv_decay_multiplier, thermal_demand_multiplier, and ph_drift_multiplier from error."""
     lo, hi = config.calibration.multiplier_bounds
     notes = []
 
     if observed_fc is not None:
         fc_error = predicted.free_chlorine_ppm - observed_fc
-        # Positive error (predicted > observed) -> actual decay is stronger -> increase multiplier
+        # Positive error (predicted > observed) -> actual loss is stronger -> increase multipliers
         if abs(fc_error) >= 0.15:
             scale = max(1.0, predicted.free_chlorine_ppm, observed_fc)
-            rel_err = _clamp(fc_error / scale, -0.5, 0.5)
+            rel_err = _clamp(fc_error / scale, -0.6, 0.8)
+            # When pool is covered (UV suppressed ~90%), attribute most FC error to thermal/organic demand
+            demand_share = 0.75 if cover_on >= 0.5 else 0.25
+            uv_share = 1.0 - demand_share
+
             old_uv = store.calibration.uv_decay_multiplier
-            new_uv = _clamp(old_uv * (1.0 + learning_rate * rel_err), lo, hi)
+            new_uv = _clamp(old_uv * (1.0 + learning_rate * uv_share * rel_err), lo, hi)
             store.calibration.uv_decay_multiplier = round(new_uv, 4)
+
+            old_td = store.calibration.thermal_demand_multiplier
+            new_td = _clamp(old_td * (1.0 + learning_rate * 1.5 * demand_share * rel_err), lo, hi)
+            store.calibration.thermal_demand_multiplier = round(new_td, 4)
+
             notes.append(
                 f"{obs_date} ({label}): FC pred={predicted.free_chlorine_ppm:.2f} vs obs={observed_fc:.2f} "
-                f"-> uv_decay_multiplier {old_uv:.3f} -> {new_uv:.3f}"
+                f"-> uv_mult {old_uv:.3f}->{new_uv:.3f}, demand_mult {old_td:.3f}->{new_td:.3f}"
             )
 
     if observed_ph is not None:
@@ -283,13 +293,17 @@ def ingest_strip_test(
         config=config,
         label="strip",
         obs_date=record.date,
+        cover_on=eff_ops.cover_on,
     )
 
     w = config.calibration.strip_state_blend
     updates = {"as_of": max(store.current_state.as_of, record.date)}
 
     if record.free_chlorine_ppm is not None:
-        blended_fc = round((1.0 - w) * predicted.free_chlorine_ppm + w * record.free_chlorine_ppm, 2)
+        # Adaptive trust: if strip diverges sharply (>=2.0 ppm) from model, pull state strongly toward strip
+        fc_gap = abs(predicted.free_chlorine_ppm - record.free_chlorine_ppm)
+        fc_w = 0.80 if fc_gap >= 2.0 else (0.55 if fc_gap >= 1.0 else w)
+        blended_fc = round((1.0 - fc_w) * predicted.free_chlorine_ppm + fc_w * record.free_chlorine_ppm, 2)
         updates["free_chlorine_ppm"] = blended_fc
         updates["total_chlorine_ppm"] = round(blended_fc + predicted.combined_chlorine_ppm, 2)
     if record.ph is not None:
