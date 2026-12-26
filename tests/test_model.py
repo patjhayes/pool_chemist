@@ -331,4 +331,41 @@ def test_stratification_offset_and_thermal_calibration():
     assert store.calibration.thermal_gain_multiplier != old_tg
 
 
+def test_hourly_uv_western_shade_and_bather_demand():
+    from pool_chemist.chemistry import effective_uv_exposure_factor
+
+    cfg = load_config(CONFIG_PATH)
+    uv_red = cfg.model_parameters.energyguard_sla_uv_reduction  # 0.90
+
+    ops_full_cover = OperationalDay(pump_hours=6.0, swc_output_pct=35.0, cover_on=1.0)
+    ops_4pm_swim = OperationalDay(
+        pump_hours=6.0, swc_output_pct=35.0, cover_on=1.0, cover_off_windows=["16:00-17:30"]
+    )
+    ops_noon_swim = OperationalDay(
+        pump_hours=6.0, swc_output_pct=35.0, cover_on=1.0, cover_off_windows=["11:30-13:00"]
+    )
+
+    f_cov = effective_uv_exposure_factor(ops_full_cover, uv_red, cfg)
+    f_4pm = effective_uv_exposure_factor(ops_4pm_swim, uv_red, cfg)
+    f_noon = effective_uv_exposure_factor(ops_noon_swim, uv_red, cfg)
+
+    # 4:00-5:30 PM shaded swim adds barely any UV (<0.03) compared to full cover
+    assert f_4pm - f_cov < 0.03
+    # Same 1.5h duration at midday (11:30-13:00) adds >5x more UV than 16:00-17:30 shaded swim
+    assert (f_noon - f_cov) > 5.0 * (f_4pm - f_cov)
+
+    # Bather load (6 swimmers x 1.5 hr = 9 bather-hours) consumes significant FC
+    store = load_store(STATE_PATH)
+    st = store.current_state.model_copy(update={"free_chlorine_ppm": 4.0})
+    wday = WeatherDay(date=date(2026, 12, 26), uv_index_max=12.0, temp_max_c=31.0, temp_min_c=19.0, rainfall_mm=0.0)
+    cal = CalibrationState()
+
+    st_no_swim, _ = step_day(st, wday, ops_4pm_swim, cfg, cal)
+    st_6_swimmers, _ = step_day(
+        st, wday, ops_4pm_swim.model_copy(update={"bather_hours": 9.0}), cfg, cal
+    )
+    assert st_no_swim.free_chlorine_ppm - st_6_swimmers.free_chlorine_ppm >= 1.5
+
+
+
 

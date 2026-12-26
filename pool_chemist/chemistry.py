@@ -62,6 +62,73 @@ def estimate_bulk_temp_c(
     return round(reading_c - offset, 2), round(offset, 2)
 
 
+def _parse_hhmm(token: str) -> float:
+    parts = token.strip().split(":")
+    hour = int(parts[0])
+    minute = int(parts[1]) if len(parts) > 1 else 0
+    return hour + minute / 60.0
+
+
+def _parse_cover_off_windows(windows: List[str]) -> List[Tuple[float, float]]:
+    parsed: List[Tuple[float, float]] = []
+    for raw in windows:
+        if "-" not in raw:
+            continue
+        start_s, end_s = raw.split("-", 1)
+        try:
+            start_h = _parse_hhmm(start_s)
+            end_h = _parse_hhmm(end_s)
+            if end_h > start_h:
+                parsed.append((start_h, end_h))
+        except ValueError:
+            continue
+    return parsed
+
+
+def effective_uv_exposure_factor(
+    ops: OperationalDay,
+    uv_reduction: float,
+    config: AppConfig,
+) -> float:
+    """Compute UV-weighted daily exposure factor (0..1) accounting for hour-of-day solar curve,
+    western wall shade (e.g. shaded by 16:30 AWST), and optional cover_off_windows.
+    """
+    shade = config.pool.shade
+    off_windows = _parse_cover_off_windows(ops.cover_off_windows)
+
+    # Integrate across Perth daylight (06:00 to 19:00 AWST) in 15-minute steps
+    sunrise, sunset, step = 6.0, 19.0, 0.25
+    span = sunset - sunrise
+    num = 0.0
+    den = 0.0
+    h = sunrise + 0.5 * step
+    while h < sunset:
+        solar_w = max(0.0, math.sin(math.pi * (h - sunrise) / span)) ** 1.6
+
+        # Western wall/tree shade attenuation
+        if h <= shade.western_shade_start_hour_awst:
+            shade_f = 1.0
+        elif h >= shade.western_shade_full_hour_awst:
+            shade_f = 1.0 - shade.full_shade_uv_reduction
+        else:
+            frac = (h - shade.western_shade_start_hour_awst) / max(
+                0.05, shade.western_shade_full_hour_awst - shade.western_shade_start_hour_awst
+            )
+            shade_f = 1.0 - shade.full_shade_uv_reduction * frac
+
+        if off_windows:
+            is_uncovered = any(start_h <= h < end_h for start_h, end_h in off_windows)
+            cover_f = 1.0 if is_uncovered else (1.0 - uv_reduction)
+        else:
+            cover_f = 1.0 - uv_reduction * ops.cover_on
+
+        num += solar_w * shade_f * cover_f
+        den += solar_w
+        h += step
+
+    return (num / den) if den > 0 else (1.0 - uv_reduction * ops.cover_on)
+
+
 def _normalize_dose_to_100_units(amount: float, unit: str, expected_unit: str) -> float:
     """Convert dose amount into multiples of 100 mL or 100 g."""
     u = unit.strip().lower()
@@ -232,9 +299,9 @@ def step_day(
     # 1 g Cl2 in 1,000 L = 1 ppm -> in 20,000 L, 20 g = 1 ppm
     fc_generated_ppm = cl2_generated_g / (vol_l / 1000.0)
 
-    # 5. Free Chlorine decay: UV (damped by CYA & cover) + thermal/organic/phosphate demand
+    # 5. Free Chlorine decay: UV (hour-of-day weighted with western shade, CYA, cover) + thermal/organic/bather demand
     cya_shield = 1.0 / (1.0 + params.cya_shield_factor * max(0.0, working.cya_ppm))
-    cover_uv_factor = 1.0 - uv_reduction * ops.cover_on
+    cover_uv_factor = effective_uv_exposure_factor(ops, uv_reduction, config)
     k_uv = (
         params.base_uv_decay_per_uv_index
         * weather.uv_index_max
@@ -245,10 +312,11 @@ def step_day(
 
     temp_factor = params.thermal_q10 ** ((next_temp - 20.0) / 10.0)
     excess_phos = max(0.0, working.phosphates_ppm - config.targets.phosphates_ppm[1])
+    bather_demand_ppm = ops.bather_hours * params.bather_fc_demand_ppm_per_bather_hour
     organic_demand_ppm = (
         params.base_organic_demand_ppm_per_day * temp_factor
         + params.phosphate_demand_ppm_per_ppm * excess_phos
-    ) * calibration.thermal_demand_multiplier
+    ) * calibration.thermal_demand_multiplier + bather_demand_ppm
 
     # Analytical solution to d(FC)/dt = (fc_generated - organic_demand) - k_uv * FC over dt = 1 day
     net_source = fc_generated_ppm - organic_demand_ppm

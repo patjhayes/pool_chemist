@@ -23,6 +23,12 @@ class LocationConfig(BaseModel):
     bom_metro_aac: str = "WA_ME001"     # Perth Metropolitan Area (includes official UV alert)
 
 
+class ShadeConfig(BaseModel):
+    western_shade_start_hour_awst: float = 15.5
+    western_shade_full_hour_awst: float = 16.5
+    full_shade_uv_reduction: float = 0.80
+
+
 class PoolConfig(BaseModel):
     name: str = "Booragoon 20kL Fibreglass Pool"
     volume_litres: float = 20000.0
@@ -31,6 +37,7 @@ class PoolConfig(BaseModel):
     avg_depth_metres: float = 1.40
     surface: str = "fibreglass"
     cover_type: Literal["energyguard_sla", "standard_solar", "none"] = "energyguard_sla"
+    shade: ShadeConfig = Field(default_factory=ShadeConfig)
     location: LocationConfig = Field(default_factory=LocationConfig)
 
     @property
@@ -123,6 +130,7 @@ class ModelParameters(BaseModel):
     base_organic_demand_ppm_per_day: float = 0.45
     thermal_q10: float = 2.0
     phosphate_demand_ppm_per_ppm: float = 0.85
+    bather_fc_demand_ppm_per_bather_hour: float = 0.25
     ph_rise_per_100g_cl2: float = 0.065
     base_co2_ph_rise_per_day: float = 0.045
     cover_outgassing_reduction: float = 0.35
@@ -226,6 +234,8 @@ class OperationalDay(BaseModel):
     cover_on: float = Field(default=0.0, ge=0.0, le=1.0)
     cover_interlock_active: bool = False
     auto_acid_doser_ml: float = Field(default=0.0, ge=0.0)
+    cover_off_windows: List[str] = Field(default_factory=list)
+    bather_hours: float = Field(default=0.0, ge=0.0)
 
     @field_validator("cover_on", mode="before")
     @classmethod
@@ -324,6 +334,7 @@ class IngestedFileSummary(BaseModel):
         "json_dose",
         "json_ops_update",
         "json_temp",
+        "json_swim",
         "google_doc",
         "unsupported",
         "error",

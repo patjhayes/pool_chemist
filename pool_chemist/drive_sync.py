@@ -219,7 +219,28 @@ class GeminiOpsUpdateEvent(BaseModel):
         return float(v)
 
 
-GeminiEvent = Union[GeminiStripEvent, GeminiTempEvent, GeminiDoseEvent, GeminiOpsUpdateEvent]
+class GeminiSwimEvent(BaseModel):
+    model_config = ConfigDict(extra="ignore", populate_by_name=True)
+
+    type: Literal["swim"]
+    date: date
+    bathers: float = Field(default=1.0, ge=0.0, validation_alias=AliasChoices("bathers", "swimmers", "people"))
+    duration_hours: float = Field(
+        default=1.0, ge=0.0, validation_alias=AliasChoices("duration_hours", "hours", "duration")
+    )
+    bather_hours: Optional[float] = Field(default=None, ge=0.0)
+    cover_off_windows: List[str] = Field(
+        default_factory=list,
+        validation_alias=AliasChoices("cover_off_windows", "uncovered_windows", "swim_windows"),
+    )
+    notes: Optional[str] = None
+
+    @property
+    def total_bather_hours(self) -> float:
+        return self.bather_hours if self.bather_hours is not None else (self.bathers * self.duration_hours)
+
+
+GeminiEvent = Union[GeminiStripEvent, GeminiTempEvent, GeminiDoseEvent, GeminiOpsUpdateEvent, GeminiSwimEvent]
 
 
 GOOGLE_DOC_MIME = "application/vnd.google-apps.document"
@@ -240,8 +261,10 @@ def parse_gemini_event_dict(data: Dict[str, Any]) -> GeminiEvent:
         return GeminiDoseEvent.model_validate(normalized)
     if ev_type == "ops_update":
         return GeminiOpsUpdateEvent.model_validate(normalized)
+    if ev_type == "swim":
+        return GeminiSwimEvent.model_validate(normalized)
     raise ValueError(
-        f"Unsupported event type '{ev_type}'. Expected one of: 'strip', 'temp', 'dose', 'ops_update'."
+        f"Unsupported event type '{ev_type}'. Expected one of: 'strip', 'temp', 'dose', 'ops_update', 'swim'."
     )
 
 
@@ -909,6 +932,49 @@ def _apply_gemini_event(
             f"acid_doser={new_ops.auto_acid_doser_ml}mL/d"
         )
         return store, "json_ops_update", details
+
+    if isinstance(ev, GeminiSwimEvent):
+        bh = ev.total_bather_hours
+        bather_fc_loss = bh * config.model_parameters.bather_fc_demand_ppm_per_bather_hour
+        # Extra UV loss only for the specific uncovered hours (western shade & solar bell weighted)
+        extra_uv_loss = 0.0
+        if ev.cover_off_windows:
+            from .chemistry import effective_uv_exposure_factor
+            from .weather import seasonal_fallback_day
+
+            uv_red = (
+                config.model_parameters.energyguard_sla_uv_reduction
+                if config.pool.cover_type == "energyguard_sla"
+                else config.model_parameters.cover_uv_reduction
+            )
+            base_cov = effective_uv_exposure_factor(ops.model_copy(update={"cover_off_windows": []}), uv_red, config)
+            swim_cov = effective_uv_exposure_factor(
+                ops.model_copy(update={"cover_off_windows": ev.cover_off_windows}), uv_red, config
+            )
+            delta_uv_frac = max(0.0, swim_cov - base_cov)
+            cya_shield = 1.0 / (1.0 + config.model_parameters.cya_shield_factor * max(0.0, store.current_state.cya_ppm))
+            est_uv = seasonal_fallback_day(ev.date).uv_index_max
+            extra_uv_loss = (
+                store.current_state.free_chlorine_ppm
+                * config.model_parameters.base_uv_decay_per_uv_index
+                * est_uv
+                * cya_shield
+                * delta_uv_frac
+                * store.calibration.uv_decay_multiplier
+            )
+        new_fc = max(0.0, round(store.current_state.free_chlorine_ppm - bather_fc_loss - extra_uv_loss, 2))
+        store.current_state = store.current_state.model_copy(
+            update={
+                "free_chlorine_ppm": new_fc,
+                "total_chlorine_ppm": round(new_fc + store.current_state.combined_chlorine_ppm, 2),
+            }
+        )
+        win_str = f", cover_off={ev.cover_off_windows}" if ev.cover_off_windows else ""
+        details = (
+            f"Swim {ev.date}: {bh:.1f} bather-hrs (-{bather_fc_loss:.2f} ppm FC, "
+            f"extra UV -{extra_uv_loss:.2f} ppm{win_str})"
+        )
+        return store, "json_swim", details
 
     raise ValueError(f"Unhandled event object: {type(ev)}")
 

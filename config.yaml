@@ -9,6 +9,11 @@ pool:
   avg_depth_metres: 1.40
   surface: "fibreglass"
   cover_type: "energyguard_sla"
+  # Western wall/tree shade profile (calibrated from Dec 24 16:32 AWST photo: ~80% shaded by 16:30)
+  shade:
+    western_shade_start_hour_awst: 15.5
+    western_shade_full_hour_awst: 16.5
+    full_shade_uv_reduction: 0.80
   location:
     suburb: "Booragoon, WA"
     postcode: "6154"
@@ -100,6 +105,8 @@ model_parameters:
   thermal_q10: 2.0
   # Extra daily FC demand per 1.0 ppm of phosphates above 0.2 ppm
   phosphate_demand_ppm_per_ppm: 0.85
+  # Bather chlorine demand (~5 g Cl2 per bather-hour = 0.25 ppm in 20,000 L)
+  bather_fc_demand_ppm_per_bather_hour: 0.25
   # pH dynamics (calibrated for TA ~100 ppm; scaled inversely by TA/100)
   # SWC electrolysis raises pH slightly per gram of Cl2 generated
   ph_rise_per_100g_cl2: 0.065
