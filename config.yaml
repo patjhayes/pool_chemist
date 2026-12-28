@@ -96,19 +96,19 @@ model_parameters:
   cover_uv_reduction: 0.85
   energyguard_sla_uv_reduction: 0.90
   # Thermal & organic baseline demand (ppm/day at 20 C, low phosphates)
-  # At 31-34 C summer water temp with Q10=2.0, gives ~1.0-1.2 ppm/day realistic demand
-  base_organic_demand_ppm_per_day: 0.45
+  # Calibrated to Booragoon covered 31-34 C pool (Dec 23-28 shop + strip data)
+  base_organic_demand_ppm_per_day: 0.75
   # Thermal multiplier per 10 C above 20 C (Q10-style)
   thermal_q10: 2.0
   # Extra daily FC demand per 1.0 ppm of phosphates above 0.2 ppm
   phosphate_demand_ppm_per_ppm: 0.85
   # Bather chlorine demand (~5 g Cl2 per bather-hour = 0.25 ppm in 20,000 L)
   bather_fc_demand_ppm_per_bather_hour: 0.25
-  # pH dynamics (calibrated for TA ~100 ppm; scaled inversely by TA/100)
+  # pH dynamics (calibrated for TA ~100 ppm under EnergyGuard SLA cover)
   # SWC electrolysis raises pH slightly per gram of Cl2 generated
-  ph_rise_per_100g_cl2: 0.065
+  ph_rise_per_100g_cl2: 0.045
   # Base daily CO2 outgassing pH rise at TA=100, pH=7.4, uncovered
-  base_co2_ph_rise_per_day: 0.045
+  base_co2_ph_rise_per_day: 0.030
   # Reduction in CO2 outgassing when cover is on
   cover_outgassing_reduction: 0.35
   # Evaporation & dilution
@@ -184,7 +184,7 @@ calibration:
   shop_learning_rate: 0.35
   # Soft-blend weight for strip readings on FC and pH (0..1)
   strip_state_blend: 0.35
-  multiplier_bounds: [0.4, 2.5]
+  multiplier_bounds: [0.3, 4.0]
 
 google_drive:
   # "oauth" (recommended for personal My Drive — uses your Google storage quota)

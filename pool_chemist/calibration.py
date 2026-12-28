@@ -51,7 +51,7 @@ def _advance_to_date(
         weather_file=weather_file,
         allow_network=allow_network,
     )
-    op = ops or default_operations_from_config(config)
+    op = ops or store.current_operations or default_operations_from_config(config)
     sim = simulate_range(curr, weather_days, op, config, store.calibration, store.dose_events)
     return sim[-1][0] if sim else curr
 
@@ -76,9 +76,9 @@ def _nudge_multipliers(
         # Positive error (predicted > observed) -> actual loss is stronger -> increase multipliers
         if abs(fc_error) >= 0.15:
             scale = max(1.0, predicted.free_chlorine_ppm, observed_fc)
-            rel_err = _clamp(fc_error / scale, -0.6, 0.8)
+            rel_err = _clamp(fc_error / scale, -0.6, 1.0)
             # When pool is covered (UV suppressed ~90%), attribute most FC error to thermal/organic demand
-            demand_share = 0.75 if cover_on >= 0.5 else 0.25
+            demand_share = 0.85 if cover_on >= 0.5 else 0.25
             uv_share = 1.0 - demand_share
 
             old_uv = store.calibration.uv_decay_multiplier
@@ -122,8 +122,9 @@ def ingest_shop_test(
     allow_network: bool = True,
 ) -> Tuple[PoolStore, WaterState]:
     """Ingest a 4-weekly shop water analysis: nudge parameters and hard-reset state."""
+    eff_ops = ops or store.current_operations or default_operations_from_config(config)
     predicted = _advance_to_date(
-        store, record.date, config, ops=ops, weather_file=weather_file, allow_network=allow_network
+        store, record.date, config, ops=eff_ops, weather_file=weather_file, allow_network=allow_network
     )
 
     if record.date > store.current_state.as_of:
@@ -136,6 +137,7 @@ def ingest_shop_test(
             config=config,
             label=f"shop:{record.source}",
             obs_date=record.date,
+            cover_on=eff_ops.cover_on,
         )
 
     # Hard reset state variables from shop test

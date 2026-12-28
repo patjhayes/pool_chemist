@@ -113,15 +113,20 @@ def test_chemical_dosing_20kl_stoichiometry():
 
 
 def test_strip_soft_validation_and_shop_hard_reset():
+    from datetime import timedelta
+
     cfg = load_config(CONFIG_PATH)
     store = load_store(STATE_PATH)
+    base_date = store.current_state.as_of
+    strip_date = base_date + timedelta(days=3)
+    shop_date = base_date + timedelta(days=7)
 
     # Soft validation via strip 3 days later
-    strip = StripTestRecord(date=date(2026, 12, 26), free_chlorine_ppm=1.0, ph=7.5)
+    strip = StripTestRecord(date=strip_date, free_chlorine_ppm=1.0, ph=7.5)
     store, predicted = ingest_strip_test(
         store, strip, cfg, weather_file=SAMPLE_WEATHER, allow_network=False
     )
-    assert store.current_state.as_of == date(2026, 12, 26)
+    assert store.current_state.as_of == strip_date
     # Blended FC should lie strictly between predicted and strip reading (if they differ)
     if abs(predicted.free_chlorine_ppm - 1.0) > 0.05:
         lo, hi = sorted([predicted.free_chlorine_ppm, 1.0])
@@ -129,7 +134,7 @@ def test_strip_soft_validation_and_shop_hard_reset():
 
     # Hard reset via shop test 7 days later
     shop = ShopTestRecord(
-        date=date(2026, 12, 30),
+        date=shop_date,
         source="Pool Assist",
         free_chlorine_ppm=2.8,
         total_chlorine_ppm=2.9,
@@ -145,11 +150,11 @@ def test_strip_soft_validation_and_shop_hard_reset():
     store, _ = ingest_shop_test(
         store, shop, cfg, weather_file=SAMPLE_WEATHER, allow_network=False
     )
-    assert store.current_state.as_of == date(2026, 12, 30)
+    assert store.current_state.as_of == shop_date
     assert store.current_state.free_chlorine_ppm == 2.8
     assert store.current_state.salt_ppm == 3450.0
     assert store.current_state.calcium_hardness_ppm == 215.0
-    assert store.next_shop_test_due == date(2027, 1, 27)
+    assert store.next_shop_test_due == shop_date + timedelta(days=28)
 
 
 def test_offline_weather_csv_and_seasonal_fallback():
