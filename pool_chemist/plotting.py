@@ -15,14 +15,30 @@ import matplotlib.dates as mdates
 import matplotlib.patches as mpatches
 import matplotlib.pyplot as plt
 
-from .chemistry import default_operations_from_config, simulate_range
-from .models import AppConfig, DoseEvent, ForecastOutput, PoolStore, WaterState, WeatherDay
+from .chemistry import default_operations_from_config, step_day
+from .models import AppConfig, DoseEvent, ForecastOutput, OperationalDay, PoolStore, WaterState, WeatherDay
 from .weather import seasonal_fallback_day
 
 AWST = ZoneInfo("Australia/Perth")
 
 CHLORINE_DOSE_KEYS = {"liquid_chlorine_12_5pct", "cal_hypo_65pct"}
 PH_DOSE_KEYS = {"hydrochloric_acid_32pct", "sodium_bicarbonate", "soda_ash"}
+
+
+def _ops_for_date(store: PoolStore, target_date: date, config: AppConfig) -> OperationalDay:
+    """Return the OperationalDay that was active on target_date using store.ops_history."""
+    if store.ops_history:
+        ordered = sorted(store.ops_history, key=lambda e: e.date)
+        active = None
+        for entry in ordered:
+            if entry.date <= target_date:
+                active = entry.operations
+            else:
+                break
+        if active is not None:
+            return active
+        return ordered[0].operations
+    return store.current_operations or default_operations_from_config(config)
 
 
 def _build_historical_series(
@@ -57,7 +73,20 @@ def _build_historical_series(
             [forecast.operational_assumptions.cover_on],
         )
 
-    start_state = WaterState(
+    # Index historical events by date for accurate day-by-day replay
+    doses_by_date: dict[date, List[DoseEvent]] = {}
+    for d in store.dose_events:
+        doses_by_date.setdefault(d.date, []).append(d)
+    shops_by_date = {s.date: s for s in sorted_shops}
+    strips_by_date = {s.date: s for s in sorted(store.strip_tests, key=lambda x: x.date)}
+    temps_by_date = {t.date: t for t in sorted(store.temp_readings, key=lambda x: x.date)}
+
+    anchor_temp = (
+        temps_by_date[anchor_shop.date].estimated_bulk_temp_c
+        if anchor_shop.date in temps_by_date
+        else (anchor_shop.water_temp_c or store.current_state.water_temp_c)
+    )
+    curr = WaterState(
         as_of=anchor_shop.date,
         free_chlorine_ppm=anchor_shop.free_chlorine_ppm,
         total_chlorine_ppm=anchor_shop.total_chlorine_ppm or anchor_shop.free_chlorine_ppm,
@@ -74,35 +103,71 @@ def _build_historical_series(
             if anchor_shop.phosphates_ppm is not None
             else store.current_state.phosphates_ppm
         ),
-        water_temp_c=anchor_shop.water_temp_c or store.current_state.water_temp_c,
+        water_temp_c=anchor_temp,
     )
 
     total_days = (today - anchor_shop.date).days
     hist_weather = [
         seasonal_fallback_day(anchor_shop.date + timedelta(days=i)) for i in range(1, total_days + 1)
     ]
-    ops = store.current_operations or default_operations_from_config(config)
-    sim = simulate_range(start_state, hist_weather, ops, config, store.calibration, store.dose_events)
 
+    anchor_ops = _ops_for_date(store, anchor_shop.date, config)
     dates = [anchor_shop.date]
-    fcs = [start_state.free_chlorine_ppm]
-    phs = [start_state.ph]
-    temps = [start_state.water_temp_c]
+    fcs = [curr.free_chlorine_ppm]
+    phs = [curr.ph]
+    temps = [curr.water_temp_c]
     weathers = [seasonal_fallback_day(anchor_shop.date)]
-    covers = [ops.cover_on]
+    covers = [anchor_ops.cover_on]
 
-    for wday, (st, _) in zip(hist_weather, sim):
+    blend_w = config.calibration.strip_state_blend
+    for wday in hist_weather:
+        day_ops = _ops_for_date(store, wday.date, config)
+        day_doses = doses_by_date.get(wday.date, [])
+        curr, _ = step_day(curr, wday, day_ops, config, store.calibration, day_doses)
+
+        # Apply intermediate historical observations so modelled curve tracks reality
+        if wday.date in temps_by_date:
+            tr = temps_by_date[wday.date]
+            tw = 0.65 if tr.pump_running else blend_w
+            curr = curr.model_copy(
+                update={"water_temp_c": round((1.0 - tw) * curr.water_temp_c + tw * tr.estimated_bulk_temp_c, 1)}
+            )
+        if wday.date in strips_by_date:
+            sr = strips_by_date[wday.date]
+            upd = {}
+            if sr.free_chlorine_ppm is not None:
+                upd["free_chlorine_ppm"] = round(
+                    (1.0 - blend_w) * curr.free_chlorine_ppm + blend_w * sr.free_chlorine_ppm, 2
+                )
+            if sr.ph is not None:
+                upd["ph"] = round((1.0 - blend_w) * curr.ph + blend_w * sr.ph, 2)
+            if upd:
+                curr = curr.model_copy(update=upd)
+        if wday.date in shops_by_date and wday.date > anchor_shop.date:
+            sh = shops_by_date[wday.date]
+            curr = curr.model_copy(
+                update={
+                    "free_chlorine_ppm": sh.free_chlorine_ppm,
+                    "ph": sh.ph,
+                    "total_alkalinity_ppm": sh.total_alkalinity_ppm,
+                    "cya_ppm": sh.cya_ppm,
+                    "salt_ppm": sh.salt_ppm,
+                    "water_temp_c": sh.water_temp_c if sh.water_temp_c is not None else curr.water_temp_c,
+                }
+            )
+
         dates.append(wday.date)
-        fcs.append(st.free_chlorine_ppm)
-        phs.append(st.ph)
-        temps.append(st.water_temp_c)
+        fcs.append(curr.free_chlorine_ppm)
+        phs.append(curr.ph)
+        temps.append(curr.water_temp_c)
         weathers.append(wday)
-        covers.append(ops.cover_on)
+        covers.append(day_ops.cover_on)
 
     # Align final historical point with current_estimated_state
     fcs[-1] = forecast.current_estimated_state.free_chlorine_ppm
     phs[-1] = forecast.current_estimated_state.ph
     temps[-1] = forecast.current_estimated_state.water_temp_c
+    ops = _ops_for_date(store, today, config)
 
     trimmed = [
         (d, fc, ph, wt, w, cov)

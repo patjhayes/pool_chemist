@@ -151,3 +151,32 @@ def test_generate_dashboard_html(tmp_path: Path):
     assert "simInterlock" not in html
     assert "Cover Interlock" not in html
 
+
+def test_historical_series_respects_dated_ops_history():
+    """Confirm a later 100% SWC boost does not retroactively inflate earlier historical days."""
+    from pool_chemist.models import OpsHistoryEntry
+    from pool_chemist.plotting import _build_historical_series
+
+    cfg = load_config(CONFIG_PATH)
+    store = load_store(STATE_PATH)
+    store.ops_history = [
+        OpsHistoryEntry(
+            date=date(2026, 12, 23),
+            operations=OperationalDay(pump_hours=6.0, swc_output_pct=35.0, cover_on=1.0),
+        ),
+        OpsHistoryEntry(
+            date=date(2026, 12, 28),
+            operations=OperationalDay(pump_hours=6.0, swc_output_pct=100.0, cover_on=1.0),
+        ),
+    ]
+    ops_now = OperationalDay(pump_hours=6.0, swc_output_pct=100.0, cover_on=1.0)
+    store.current_operations = ops_now
+    forecast = _make_forecast(store, cfg, ops_now, start_date=date(2026, 12, 29))
+
+    dates, fcs, _, _, _, _ = _build_historical_series(store, forecast, cfg)
+    fc_by_date = dict(zip(dates, fcs))
+    if date(2026, 12, 27) in fc_by_date:
+        # With 35% SWC on Dec 23-27, Dec 27 FC must stay low (not inflated by Dec 28's 100% boost)
+        assert fc_by_date[date(2026, 12, 27)] < 3.0
+
+

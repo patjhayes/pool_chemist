@@ -305,10 +305,17 @@ class DoseEvent(BaseModel):
     notes: Optional[str] = None
 
 
+class OpsHistoryEntry(BaseModel):
+    date: date
+    operations: OperationalDay
+    notes: Optional[str] = None
+
+
 class PoolStore(BaseModel):
     schema_version: str = "1.0"
     current_state: WaterState
     current_operations: Optional[OperationalDay] = None
+    ops_history: List[OpsHistoryEntry] = Field(default_factory=list)
     calibration: CalibrationState = Field(default_factory=CalibrationState)
     next_shop_test_due: Optional[date] = None
     shop_tests: List[ShopTestRecord] = Field(default_factory=list)

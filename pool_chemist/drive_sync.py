@@ -824,7 +824,9 @@ def run_local_server_oauth(client_secrets_path: Path, token_path: Path, port: in
 # ---------------------------------------------------------------------------
 
 def _apply_ops_update(store: PoolStore, ev: GeminiOpsUpdateEvent, config: AppConfig) -> OperationalDay:
-    """Merge an ops_update event into store.current_operations."""
+    """Merge an ops_update event into store.current_operations and record dated ops_history."""
+    from .models import OpsHistoryEntry
+
     base = store.current_operations or default_operations_from_config(config)
     updates: Dict[str, Any] = {}
     if ev.pump_hours is not None:
@@ -837,6 +839,12 @@ def _apply_ops_update(store: PoolStore, ev: GeminiOpsUpdateEvent, config: AppCon
         updates["auto_acid_doser_ml"] = ev.auto_acid_doser_ml_per_day
     updated_ops = base.model_copy(update=updates)
     store.current_operations = updated_ops
+
+    # Upsert dated ops_history entry so historical chart replays use the ops active on each date
+    existing = [e for e in store.ops_history if e.date != ev.date]
+    existing.append(OpsHistoryEntry(date=ev.date, operations=updated_ops, notes=ev.notes))
+    existing.sort(key=lambda e: e.date)
+    store.ops_history = existing
     return updated_ops
 
 
