@@ -96,8 +96,8 @@ model_parameters:
   cover_uv_reduction: 0.85
   energyguard_sla_uv_reduction: 0.90
   # Thermal & organic baseline demand (ppm/day at 20 C, low phosphates)
-  # Calibrated to Booragoon covered 31-34 C pool (Dec 23-28 shop + strip data)
-  base_organic_demand_ppm_per_day: 0.75
+  # Calibrated to Booragoon covered 31-34 C pool (excluding spent liquid chlorine drum)
+  base_organic_demand_ppm_per_day: 0.50
   # Thermal multiplier per 10 C above 20 C (Q10-style)
   thermal_q10: 2.0
   # Extra daily FC demand per 1.0 ppm of phosphates above 0.2 ppm
