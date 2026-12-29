@@ -1003,6 +1003,7 @@ def run_sync(
     weather_file: Optional[Path] = None,
     offline: bool = False,
     drive_client: Optional[DriveClientProtocol] = None,
+    event_json: Optional[str] = None,
 ) -> ForecastOutput:
     """Run full Google Drive inbox -> ingest -> archive -> forecast -> publish sync cycle."""
     config = load_config(config_path)
@@ -1115,6 +1116,40 @@ def run_sync(
                 )
             )
             # Leave failed file in inbox_id and continue batch
+
+    # 1b. Optional inline event_json submitted directly from the web dashboard (object or array)
+    if event_json and event_json.strip():
+        try:
+            raw_payload = json.loads(event_json)
+            items = raw_payload if isinstance(raw_payload, list) else [raw_payload]
+            if not items:
+                raise ValueError("event_json array is empty.")
+            detail_parts: List[str] = []
+            last_ftype = "json_ops_update"
+            for idx, item in enumerate(items, start=1):
+                if not isinstance(item, dict):
+                    raise ValueError(f"Dashboard event #{idx} must be a JSON object.")
+                ev = parse_gemini_event_bytes(json.dumps(item).encode("utf-8"))
+                store, last_ftype, ev_detail = _apply_gemini_event(
+                    store, ev, config, weather_file, offline
+                )
+                detail_parts.append(ev_detail)
+            ingested_summaries.append(
+                IngestedFileSummary(
+                    file_id="dashboard_input",
+                    filename="dashboard_submission.json",
+                    file_type=last_ftype if len(items) == 1 else "google_doc",
+                    status="would_ingest" if dry_run else "ingested",
+                    details="Dashboard ("
+                    + f"{len(items)} event{'s' if len(items) != 1 else ''}): "
+                    + "; ".join(detail_parts),
+                )
+            )
+            logger.info("Processed dashboard_submission.json: %s", "; ".join(detail_parts))
+        except Exception as exc:
+            err_msg = f"{type(exc).__name__}: {exc}"
+            logger.error("Failed to process dashboard event_json: %s", err_msg)
+            raise ValueError(f"Invalid dashboard event_json: {err_msg}") from exc
 
     # Persist updated pool_state.json
     if not dry_run:

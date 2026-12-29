@@ -565,6 +565,7 @@ def status(ctx: click.Context) -> None:
 @click.option("--days", type=int, default=7, show_default=True, help="Number of forecast days.")
 @click.option("--dry-run", is_flag=True, default=False, help="Parse inbox and simulate without modifying Drive or local files.")
 @click.option("--pull-state", is_flag=True, default=False, help="Download latest pool_state.json from Drive output/ before syncing (for CI/GitHub Actions).")
+@click.option("--event-json", type=str, default=None, help="Inline JSON event object or array submitted directly (e.g. from the web dashboard).")
 @click.option("--weather-file", type=click.Path(path_type=Path), default=None, help="Offline CSV/JSON weather file.")
 @click.option("--offline", is_flag=True, default=False, help="Skip live weather APIs and use file/seasonal fallback.")
 @click.pass_context
@@ -573,6 +574,7 @@ def sync(
     days: int,
     dry_run: bool,
     pull_state: bool,
+    event_json: Optional[str],
     weather_file: Optional[Path],
     offline: bool,
 ) -> None:
@@ -586,6 +588,7 @@ def sync(
         pull_state=pull_state,
         weather_file=weather_file,
         offline=offline,
+        event_json=event_json,
     )
     mode_label = "DRY RUN" if dry_run else "SYNC COMPLETE"
     click.echo(f"\n[{mode_label}] Synced at {out.last_synced_at.isoformat() if out.last_synced_at else 'n/a'}")

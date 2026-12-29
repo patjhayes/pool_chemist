@@ -12,6 +12,11 @@ on:
         description: "Dry run (parse & simulate without writing to Drive or Pages)"
         type: boolean
         default: false
+      event_json:
+        description: "Optional JSON event object or array submitted from the Pool Chemist dashboard"
+        type: string
+        required: false
+        default: ""
 
 permissions:
   contents: read
@@ -52,13 +57,18 @@ jobs:
           printf '%s' "$GOOGLE_DRIVE_TOKEN_JSON" > secrets/token.json
           chmod 600 secrets/token.json
 
-      - name: Run Pool Chemist Sync (pull latest state from Drive -> ingest inbox -> forecast -> publish)
+      - name: Run Pool Chemist Sync (pull latest state from Drive -> ingest inbox & dashboard events -> forecast -> publish)
+        env:
+          DASHBOARD_EVENT_JSON: ${{ inputs.event_json }}
         run: |
+          ARGS=(sync --pull-state)
           if [ "${{ inputs.dry_run }}" = "true" ]; then
-            python3 main.py sync --pull-state --dry-run
-          else
-            python3 main.py sync --pull-state
+            ARGS+=(--dry-run)
           fi
+          if [ -n "$DASHBOARD_EVENT_JSON" ]; then
+            ARGS+=(--event-json "$DASHBOARD_EVENT_JSON")
+          fi
+          python3 main.py "${ARGS[@]}"
 
       - name: Upload forecast & dashboard workflow artifacts
         if: always()

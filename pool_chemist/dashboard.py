@@ -538,6 +538,175 @@ DASHBOARD_HTML_TEMPLATE = """<!DOCTYPE html>
   .type-temp { background: #ccfbf1; color: #0f766e; }
   .type-cal { background: #f3e8ff; color: #7e22ce; }
 
+  .log-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(310px, 1fr));
+    gap: 14px;
+    margin-bottom: 14px;
+  }
+  .log-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 15px 16px;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+    transition: border-color 0.15s ease;
+  }
+  .log-card.enabled {
+    border-color: #0284c7;
+    box-shadow: 0 0 0 1px rgba(2, 132, 199, 0.18);
+  }
+  .log-card-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 10px;
+    padding-bottom: 8px;
+    border-bottom: 1px solid #f1f5f9;
+  }
+  .log-card-head label {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 0.92rem;
+    font-weight: 700;
+    color: #0f172a;
+    cursor: pointer;
+    margin: 0;
+  }
+  .log-card-head input[type="checkbox"] {
+    width: 17px;
+    height: 17px;
+    accent-color: #0284c7;
+    cursor: pointer;
+  }
+  .field-row {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(125px, 1fr));
+    gap: 10px;
+    margin-bottom: 10px;
+  }
+  .field {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .field label {
+    font-size: 0.76rem;
+    font-weight: 600;
+    color: var(--muted);
+  }
+  .field input[type="text"],
+  .field input[type="number"],
+  .field input[type="date"],
+  .field input[type="time"],
+  .field input[type="password"],
+  .field select {
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 7px 10px;
+    font-size: 0.86rem;
+    color: var(--text);
+    background: #fff;
+    width: 100%;
+  }
+  .field input:focus, .field select:focus {
+    outline: none;
+    border-color: #0284c7;
+    box-shadow: 0 0 0 2px rgba(2, 132, 199, 0.14);
+  }
+  .quick-pills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+    margin-top: 4px;
+  }
+  .q-pill {
+    border: 1px solid var(--border);
+    background: #f8fafc;
+    color: #334155;
+    font-size: 0.72rem;
+    font-weight: 600;
+    padding: 3px 8px;
+    border-radius: 999px;
+    cursor: pointer;
+  }
+  .q-pill:hover { background: #e0f2fe; border-color: #7dd3fc; color: #0369a1; }
+  .btn-primary {
+    background: linear-gradient(135deg, #0369a1, #0284c7);
+    color: #fff;
+    border: none;
+    border-radius: 9px;
+    padding: 10px 18px;
+    font-size: 0.9rem;
+    font-weight: 700;
+    cursor: pointer;
+    box-shadow: 0 2px 6px rgba(2, 132, 199, 0.25);
+  }
+  .btn-primary:hover { filter: brightness(1.06); }
+  .btn-primary:disabled { opacity: 0.55; cursor: not-allowed; }
+  .btn-secondary {
+    background: #f1f5f9;
+    color: #334155;
+    border: 1px solid var(--border);
+    border-radius: 9px;
+    padding: 9px 14px;
+    font-size: 0.84rem;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .btn-secondary:hover { background: #e2e8f0; }
+  .action-bar {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 14px 16px;
+    margin-bottom: 14px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  }
+  .action-btns { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .status-box {
+    margin-top: 10px;
+    padding: 10px 13px;
+    border-radius: 9px;
+    font-size: 0.84rem;
+    display: none;
+  }
+  .status-box.show { display: block; }
+  .status-info { background: #eff6ff; border: 1px solid #bfdbfe; color: #1e40af; }
+  .status-ok { background: #f0fdf4; border: 1px solid #bbf7d0; color: #166534; }
+  .status-err { background: #fef2f2; border: 1px solid #fecaca; color: #991b1b; }
+  .gh-connect-bar {
+    background: #f8fafc;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 12px 15px;
+    margin-bottom: 14px;
+  }
+  .gh-connect-head {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+  }
+  .json-preview {
+    background: #0f172a;
+    color: #e2e8f0;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 0.76rem;
+    padding: 11px 13px;
+    border-radius: 8px;
+    overflow-x: auto;
+    margin-top: 8px;
+    white-space: pre;
+  }
+
   footer {
     text-align: center;
     font-size: 0.76rem;
@@ -562,6 +731,7 @@ DASHBOARD_HTML_TEMPLATE = """<!DOCTYPE html>
   <nav class="tab-bar" role="tablist">
     <button class="tab-btn active" id="btnTabForecast" data-tab="forecast" type="button">7-Day Forecast &amp; Simulator</button>
     <button class="tab-btn" id="btnTabHistory" data-tab="history" type="button">Historical Tests &amp; Dosing</button>
+    <button class="tab-btn" id="btnTabLog" data-tab="log" type="button">Log &amp; Update Model</button>
   </nav>
 
   <!-- ==================== FORECAST TAB ==================== -->
@@ -701,6 +871,241 @@ DASHBOARD_HTML_TEMPLATE = """<!DOCTYPE html>
         </table>
       </div>
     </section>
+  </div>
+
+  <!-- ==================== LOG & UPDATE MODEL TAB ==================== -->
+  <div class="tab-panel" id="tabLog">
+    <section class="gh-connect-bar">
+      <div class="gh-connect-head">
+        <div>
+          <strong style="font-size:0.9rem;">Live Model Sync (GitHub Actions)</strong>
+          <span id="ghStatusBadge" class="badge flag-warn" style="margin-left:8px;">NOT CONNECTED</span>
+        </div>
+        <button class="btn-secondary" id="toggleGhSetupBtn" type="button" style="padding:5px 11px;font-size:0.78rem;">Configure Token</button>
+      </div>
+      <div id="ghSetupPanel" style="margin-top:10px;display:none;">
+        <p style="font-size:0.8rem;color:#475569;margin-bottom:8px;">
+          Paste a <strong>Fine-grained GitHub Personal Access Token</strong> scoped <em>only</em> to <code>patjhayes/pool_chemist</code> with <strong>Actions: Read and write</strong>. It is saved only in this browser's <code>localStorage</code> and never stored in the repo.
+        </p>
+        <div class="field-row" style="align-items:end;">
+          <div class="field" style="grid-column:span 2;">
+            <label for="ghTokenInput">GitHub Fine-Grained Token (PAT)</label>
+            <input id="ghTokenInput" type="password" placeholder="github_pat_..." autocomplete="off" />
+          </div>
+          <div class="field">
+            <label for="ghRepoInput">Repository</label>
+            <input id="ghRepoInput" type="text" value="patjhayes/pool_chemist" />
+          </div>
+        </div>
+        <div class="action-btns">
+          <button class="btn-primary" id="saveGhTokenBtn" type="button" style="padding:7px 14px;font-size:0.82rem;">Save &amp; Test Connection</button>
+          <button class="btn-secondary" id="clearGhTokenBtn" type="button" style="padding:7px 12px;font-size:0.8rem;">Disconnect / Clear</button>
+        </div>
+        <div id="ghConnectMsg" class="status-box"></div>
+      </div>
+    </section>
+
+    <section class="card" style="margin-bottom:14px;">
+      <h2>Timestamp &amp; Notes <span id="logAwstNow">AWST</span></h2>
+      <div class="field-row">
+        <div class="field">
+          <label for="logDate">Date (Perth AWST)</label>
+          <input id="logDate" type="date" />
+        </div>
+        <div class="field">
+          <label for="logTime">Time (Perth AWST)</label>
+          <input id="logTime" type="time" />
+        </div>
+        <div class="field" style="grid-column:span 2;">
+          <label for="logNotes">Notes (optional)</label>
+          <input id="logNotes" type="text" placeholder="e.g. Boosted after swim, pre-dissolved in bucket..." />
+        </div>
+      </div>
+    </section>
+
+    <div class="log-grid">
+      <!-- 1. Operational Settings -->
+      <section class="log-card" id="cardOps">
+        <div class="log-card-head">
+          <label><input type="checkbox" id="chkOps" /> 1. Chlorinator, Pump &amp; Cover (Ops)</label>
+          <span class="badge type-cal">ops_update</span>
+        </div>
+        <div class="field-row">
+          <div class="field">
+            <label for="inpSwc">InverCHLOR Output (%)</label>
+            <input id="inpSwc" type="number" min="0" max="100" step="5" />
+            <div class="quick-pills">
+              <button type="button" class="q-pill" data-set="inpSwc:0">0%</button>
+              <button type="button" class="q-pill" data-set="inpSwc:35">35%</button>
+              <button type="button" class="q-pill" data-set="inpSwc:55">55%</button>
+              <button type="button" class="q-pill" data-set="inpSwc:75">75%</button>
+              <button type="button" class="q-pill" data-set="inpSwc:100">100%</button>
+            </div>
+          </div>
+          <div class="field">
+            <label for="inpPump">Generator / Pump Duration (hr/day)</label>
+            <input id="inpPump" type="number" min="0" max="24" step="0.5" />
+            <div class="quick-pills">
+              <button type="button" class="q-pill" data-set="inpPump:4">4h</button>
+              <button type="button" class="q-pill" data-set="inpPump:6">6h</button>
+              <button type="button" class="q-pill" data-set="inpPump:8">8h</button>
+              <button type="button" class="q-pill" data-set="inpPump:10">10h</button>
+            </div>
+          </div>
+        </div>
+        <div class="field-row">
+          <div class="field">
+            <label for="inpCover">EnergyGuard Cover On (%)</label>
+            <input id="inpCover" type="number" min="0" max="100" step="5" />
+            <div class="quick-pills">
+              <button type="button" class="q-pill" data-set="inpCover:0">OFF (0%)</button>
+              <button type="button" class="q-pill" data-set="inpCover:75">1/4 Vent (75%)</button>
+              <button type="button" class="q-pill" data-set="inpCover:100">ON (100%)</button>
+            </div>
+          </div>
+          <div class="field">
+            <label for="inpAcidDoser">Auto Acid Doser (mL/day)</label>
+            <input id="inpAcidDoser" type="number" min="0" max="1000" step="10" value="0" />
+          </div>
+        </div>
+      </section>
+
+      <!-- 2. Chemical Dosage -->
+      <section class="log-card" id="cardDose">
+        <div class="log-card-head">
+          <label><input type="checkbox" id="chkDose" /> 2. Chemical Dosage</label>
+          <span class="badge type-dose">dose</span>
+        </div>
+        <div class="field-row">
+          <div class="field" style="grid-column:span 2;">
+            <label for="inpChem">Chemical</label>
+            <select id="inpChem">
+              <option value="cal_hypo_70pct" data-unit="g">Granular Pool Chlorine (70% Cal-Hypo)</option>
+              <option value="liquid_chlorine_12_5pct" data-unit="mL">Liquid Chlorine (12.5%)</option>
+              <option value="hydrochloric_acid_32pct" data-unit="mL">Hydrochloric Acid (32%)</option>
+              <option value="sodium_bicarbonate" data-unit="g">Buffer / Sodium Bicarbonate</option>
+              <option value="soda_ash" data-unit="g">pH Increaser / Soda Ash</option>
+              <option value="stabiliser_cya" data-unit="g">Stabiliser / Cyanuric Acid (CYA)</option>
+              <option value="calcium_chloride_77pct" data-unit="g">Calcium Hardness Increaser (77%)</option>
+              <option value="pool_salt" data-unit="g">Pool Salt (NaCl)</option>
+              <option value="phosphate_remover" data-unit="mL">Phosphate Remover (Lanthanum)</option>
+            </select>
+          </div>
+        </div>
+        <div class="field-row">
+          <div class="field">
+            <label for="inpDoseAmt">Amount (<span id="lblDoseUnit">g</span>)</label>
+            <input id="inpDoseAmt" type="number" min="0" step="10" placeholder="e.g. 100" />
+          </div>
+          <div class="field">
+            <label for="inpDoseUnit">Unit</label>
+            <select id="inpDoseUnit">
+              <option value="g">g (grams)</option>
+              <option value="kg">kg (kilograms)</option>
+              <option value="mL">mL (millilitres)</option>
+              <option value="L">L (litres)</option>
+            </select>
+          </div>
+        </div>
+      </section>
+
+      <!-- 3. Water Temperature -->
+      <section class="log-card" id="cardTemp">
+        <div class="log-card-head">
+          <label><input type="checkbox" id="chkTemp" /> 3. Thermometer Reading</label>
+          <span class="badge type-temp">temp</span>
+        </div>
+        <div class="field-row">
+          <div class="field">
+            <label for="inpTempC">Floating Thermometer (°C)</label>
+            <input id="inpTempC" type="number" min="5" max="45" step="0.5" placeholder="e.g. 31.5" />
+          </div>
+          <div class="field">
+            <label for="inpTempPump">Pump Running?</label>
+            <select id="inpTempPump">
+              <option value="true">Yes (mixed bulk water)</option>
+              <option value="false">No (surface stratified)</option>
+            </select>
+          </div>
+        </div>
+        <div class="field-row">
+          <div class="field">
+            <label for="inpTempTod">Time of Day</label>
+            <select id="inpTempTod">
+              <option value="morning">Morning</option>
+              <option value="afternoon">Afternoon</option>
+              <option value="evening">Evening</option>
+            </select>
+          </div>
+        </div>
+      </section>
+
+      <!-- 4. Test Strip / Quick Test -->
+      <section class="log-card" id="cardStrip">
+        <div class="log-card-head">
+          <label><input type="checkbox" id="chkStrip" /> 4. Test Strip Reading</label>
+          <span class="badge type-strip">strip</span>
+        </div>
+        <div class="field-row">
+          <div class="field">
+            <label for="inpStripFc">Free Chlorine (ppm)</label>
+            <input id="inpStripFc" type="number" min="0" max="20" step="0.1" placeholder="e.g. 3.0" />
+          </div>
+          <div class="field">
+            <label for="inpStripPh">pH</label>
+            <input id="inpStripPh" type="number" min="6.0" max="9.0" step="0.1" placeholder="e.g. 7.4" />
+          </div>
+        </div>
+        <div class="field-row">
+          <div class="field">
+            <label for="inpStripTa">Total Alkalinity (ppm)</label>
+            <input id="inpStripTa" type="number" min="0" max="300" step="5" placeholder="optional" />
+          </div>
+          <div class="field">
+            <label for="inpStripCya">CYA (ppm)</label>
+            <input id="inpStripCya" type="number" min="0" max="150" step="5" placeholder="optional" />
+          </div>
+        </div>
+      </section>
+
+      <!-- 5. Swim / Cover-Off Window -->
+      <section class="log-card" id="cardSwim">
+        <div class="log-card-head">
+          <label><input type="checkbox" id="chkSwim" /> 5. Swim / Cover-Off Window</label>
+          <span class="badge type-shop">swim</span>
+        </div>
+        <div class="field-row">
+          <div class="field">
+            <label for="inpSwimWin">Cover-Off Window (24h)</label>
+            <input id="inpSwimWin" type="text" placeholder="e.g. 16:00-17:30" />
+          </div>
+          <div class="field">
+            <label for="inpSwimBathers">Bathers</label>
+            <input id="inpSwimBathers" type="number" min="0" max="30" step="1" value="2" />
+          </div>
+          <div class="field">
+            <label for="inpSwimHrs">Duration (hr)</label>
+            <input id="inpSwimHrs" type="number" min="0" max="12" step="0.5" value="1.0" />
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <section class="action-bar">
+      <div class="action-btns">
+        <button class="btn-primary" id="submitModelBtn" type="button">Submit &amp; Run Model Now</button>
+        <button class="btn-secondary" id="copyJsonBtn" type="button">Copy JSON</button>
+        <button class="btn-secondary" id="downloadJsonBtn" type="button">Download .json</button>
+      </div>
+      <div style="font-size:0.78rem;color:#64748b;" id="selectedCountLbl">Select one or more sections above</div>
+    </section>
+
+    <div id="submitStatusBox" class="status-box"></div>
+
+    <details style="margin-top:8px;">
+      <summary style="cursor:pointer;font-size:0.8rem;color:#475569;font-weight:600;">Preview JSON Payload</summary>
+      <pre class="json-preview" id="jsonPreviewBox">[]</pre>
+    </details>
   </div>
 
   <footer>
@@ -1086,14 +1491,17 @@ function activateTab(tabName) {
   document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === tabName));
   document.getElementById('tabForecast').classList.toggle('active', tabName === 'forecast');
   document.getElementById('tabHistory').classList.toggle('active', tabName === 'history');
+  document.getElementById('tabLog').classList.toggle('active', tabName === 'log');
   if (tabName === 'history') {
     if (!historyRendered) {
       renderHistoryDashboard();
       historyRendered = true;
     }
     if (window.location.hash !== '#history') history.replaceState(null, '', '#history');
+  } else if (tabName === 'log') {
+    if (window.location.hash !== '#log') history.replaceState(null, '', '#log');
   } else {
-    if (window.location.hash === '#history') history.replaceState(null, '', '#forecast');
+    if (window.location.hash === '#history' || window.location.hash === '#log') history.replaceState(null, '', '#forecast');
   }
 }
 document.querySelectorAll('.tab-btn').forEach(b => b.addEventListener('click', () => activateTab(b.dataset.tab)));
@@ -1314,8 +1722,372 @@ function renderHistoryDashboard() {
   });
 }
 
+// ==================== LOG & UPDATE MODEL CONTROLLER ====================
+(function initLogController() {
+  const PAT_KEY = 'pool_chemist_gh_pat';
+  const REPO_KEY = 'pool_chemist_gh_repo';
+  const WORKFLOW_FILE = 'pool_sync.yml';
+
+  // Populate current Perth AWST date & time
+  function getAwstParts() {
+    const now = new Date();
+    const dateFmt = new Intl.DateTimeFormat('en-CA', { timeZone: 'Australia/Perth', year: 'numeric', month: '2-digit', day: '2-digit' });
+    const timeFmt = new Intl.DateTimeFormat('en-GB', { timeZone: 'Australia/Perth', hour: '2-digit', minute: '2-digit', hour12: false });
+    const dateStr = dateFmt.format(now);
+    const timeStr = timeFmt.format(now);
+    const hour = parseInt(timeStr.split(':')[0], 10);
+    const tod = hour < 12 ? 'morning' : (hour < 17 ? 'afternoon' : 'evening');
+    return { dateStr, timeStr, tod };
+  }
+
+  const awst = getAwstParts();
+  const logDateEl = document.getElementById('logDate');
+  const logTimeEl = document.getElementById('logTime');
+  const logNotesEl = document.getElementById('logNotes');
+  logDateEl.value = awst.dateStr;
+  logTimeEl.value = awst.timeStr;
+  document.getElementById('logAwstNow').textContent = `Auto-filled: ${awst.dateStr} ${awst.timeStr} AWST`;
+  document.getElementById('inpTempTod').value = awst.tod;
+
+  // Pre-fill Ops card with current saved model operations
+  document.getElementById('inpSwc').value = Math.round(DATA.operations.swc_output_pct);
+  document.getElementById('inpPump').value = Number(DATA.operations.pump_hours);
+  document.getElementById('inpCover').value = Math.round(DATA.operations.cover_on * 100);
+  document.getElementById('inpAcidDoser').value = Math.round(DATA.operations.auto_acid_doser_ml || 0);
+
+  // Sync unit when chemical changes
+  const inpChem = document.getElementById('inpChem');
+  const inpDoseUnit = document.getElementById('inpDoseUnit');
+  const lblDoseUnit = document.getElementById('lblDoseUnit');
+  inpChem.addEventListener('change', () => {
+    const opt = inpChem.options[inpChem.selectedIndex];
+    const u = opt.dataset.unit || 'g';
+    inpDoseUnit.value = u;
+    lblDoseUnit.textContent = u;
+    refreshPreview();
+  });
+  inpDoseUnit.addEventListener('change', () => {
+    lblDoseUnit.textContent = inpDoseUnit.value;
+    refreshPreview();
+  });
+
+  // Card enable/disable styling + auto-check when editing fields inside a card
+  const cardMap = [
+    { chk: 'chkOps', card: 'cardOps' },
+    { chk: 'chkDose', card: 'cardDose' },
+    { chk: 'chkTemp', card: 'cardTemp' },
+    { chk: 'chkStrip', card: 'cardStrip' },
+    { chk: 'chkSwim', card: 'cardSwim' }
+  ];
+  cardMap.forEach(({ chk, card }) => {
+    const chkEl = document.getElementById(chk);
+    const cardEl = document.getElementById(card);
+    const syncCls = () => {
+      cardEl.classList.toggle('enabled', chkEl.checked);
+      refreshPreview();
+    };
+    chkEl.addEventListener('change', syncCls);
+    cardEl.querySelectorAll('input:not([type="checkbox"]), select').forEach(el => {
+      el.addEventListener('input', () => {
+        if (!chkEl.checked) { chkEl.checked = true; }
+        syncCls();
+      });
+      el.addEventListener('change', () => {
+        if (!chkEl.checked) { chkEl.checked = true; }
+        syncCls();
+      });
+    });
+  });
+
+  // Quick-pill buttons
+  document.querySelectorAll('.q-pill[data-set]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const [id, val] = btn.dataset.set.split(':');
+      const target = document.getElementById(id);
+      if (target) {
+        target.value = val;
+        target.dispatchEvent(new Event('input', { bubbles: true }));
+      }
+    });
+  });
+
+  [logDateEl, logTimeEl, logNotesEl].forEach(el => el.addEventListener('input', refreshPreview));
+
+  function buildEventPayload() {
+    const dateVal = logDateEl.value || getAwstParts().dateStr;
+    const timeVal = logTimeEl.value || getAwstParts().timeStr;
+    const userNotes = logNotesEl.value.trim();
+    const baseNote = userNotes
+      ? `${userNotes} (Dashboard ${timeVal} AWST)`
+      : `Logged via Dashboard at ${timeVal} AWST`;
+    const events = [];
+
+    if (document.getElementById('chkOps').checked) {
+      const swc = Number(document.getElementById('inpSwc').value);
+      const pump = Number(document.getElementById('inpPump').value);
+      const coverPct = Number(document.getElementById('inpCover').value);
+      const acid = Number(document.getElementById('inpAcidDoser').value || 0);
+      events.push({
+        type: 'ops_update',
+        date: dateVal,
+        swc_output_pct: Math.min(100, Math.max(0, swc)),
+        pump_hours: Math.min(24, Math.max(0, pump)),
+        cover_on: Number((Math.min(100, Math.max(0, coverPct)) / 100).toFixed(2)),
+        auto_acid_doser_ml_per_day: Math.max(0, acid),
+        notes: baseNote
+      });
+    }
+
+    if (document.getElementById('chkDose').checked) {
+      const amt = Number(document.getElementById('inpDoseAmt').value);
+      if (amt > 0) {
+        events.push({
+          type: 'dose',
+          date: dateVal,
+          chemical: inpChem.value,
+          amount: amt,
+          unit: inpDoseUnit.value,
+          notes: baseNote
+        });
+      }
+    }
+
+    if (document.getElementById('chkTemp').checked) {
+      const tc = Number(document.getElementById('inpTempC').value);
+      if (tc >= 5 && tc <= 45) {
+        const covPct = Number(document.getElementById('inpCover').value);
+        events.push({
+          type: 'temp',
+          date: dateVal,
+          reading_c: tc,
+          pump_running: document.getElementById('inpTempPump').value === 'true',
+          cover_on: Number((Math.min(100, Math.max(0, covPct)) / 100).toFixed(2)),
+          time_of_day: document.getElementById('inpTempTod').value,
+          notes: baseNote
+        });
+      }
+    }
+
+    if (document.getElementById('chkStrip').checked) {
+      const fcRaw = document.getElementById('inpStripFc').value;
+      const phRaw = document.getElementById('inpStripPh').value;
+      const taRaw = document.getElementById('inpStripTa').value;
+      const cyaRaw = document.getElementById('inpStripCya').value;
+      const stripEv = { type: 'strip', date: dateVal, notes: baseNote };
+      if (fcRaw !== '') stripEv.free_chlorine = Number(fcRaw);
+      if (phRaw !== '') stripEv.ph = Number(phRaw);
+      if (taRaw !== '') stripEv.total_alkalinity = Number(taRaw);
+      if (cyaRaw !== '') stripEv.cya = Number(cyaRaw);
+      if (Object.keys(stripEv).length > 3) events.push(stripEv);
+    }
+
+    if (document.getElementById('chkSwim').checked) {
+      const win = document.getElementById('inpSwimWin').value.trim();
+      const bathers = Number(document.getElementById('inpSwimBathers').value || 0);
+      const hrs = Number(document.getElementById('inpSwimHrs').value || 0);
+      const swimEv = {
+        type: 'swim',
+        date: dateVal,
+        bathers: Math.max(0, bathers),
+        duration_hours: Math.max(0, hrs),
+        notes: baseNote
+      };
+      if (win) swimEv.cover_off_windows = [win];
+      if (bathers > 0 || win) events.push(swimEv);
+    }
+
+    return events;
+  }
+
+  function refreshPreview() {
+    const events = buildEventPayload();
+    document.getElementById('jsonPreviewBox').textContent = JSON.stringify(events, null, 2);
+    document.getElementById('selectedCountLbl').textContent = events.length
+      ? `${events.length} event${events.length > 1 ? 's' : ''} ready to submit`
+      : 'Select one or more sections above';
+  }
+  refreshPreview();
+
+  // GitHub PAT connection management (localStorage only)
+  const ghBadge = document.getElementById('ghStatusBadge');
+  const ghSetupPanel = document.getElementById('ghSetupPanel');
+  const ghTokenInput = document.getElementById('ghTokenInput');
+  const ghRepoInput = document.getElementById('ghRepoInput');
+  const ghConnectMsg = document.getElementById('ghConnectMsg');
+  const submitStatusBox = document.getElementById('submitStatusBox');
+
+  function setStatusBox(el, cls, html) {
+    el.className = `status-box show ${cls}`;
+    el.innerHTML = html;
+  }
+
+  function refreshGhBadge() {
+    const pat = localStorage.getItem(PAT_KEY);
+    const repo = localStorage.getItem(REPO_KEY) || 'patjhayes/pool_chemist';
+    ghRepoInput.value = repo;
+    if (pat) {
+      ghBadge.textContent = `CONNECTED (${repo})`;
+      ghBadge.className = 'badge flag-ok';
+      ghTokenInput.value = pat;
+    } else {
+      ghBadge.textContent = 'NOT CONNECTED';
+      ghBadge.className = 'badge flag-warn';
+      ghTokenInput.value = '';
+    }
+  }
+  refreshGhBadge();
+
+  document.getElementById('toggleGhSetupBtn').addEventListener('click', () => {
+    ghSetupPanel.style.display = ghSetupPanel.style.display === 'none' ? 'block' : 'none';
+  });
+
+  document.getElementById('saveGhTokenBtn').addEventListener('click', async () => {
+    const pat = ghTokenInput.value.trim();
+    const repo = ghRepoInput.value.trim() || 'patjhayes/pool_chemist';
+    if (!pat) {
+      setStatusBox(ghConnectMsg, 'status-err', 'Please paste a GitHub Personal Access Token first.');
+      return;
+    }
+    setStatusBox(ghConnectMsg, 'status-info', 'Testing GitHub Actions connection...');
+    try {
+      const resp = await fetch(`https://api.github.com/repos/${repo}/actions/workflows/${WORKFLOW_FILE}`, {
+        headers: { Authorization: `Bearer ${pat}`, Accept: 'application/vnd.github+json' }
+      });
+      if (!resp.ok) {
+        throw new Error(`HTTP ${resp.status} — ensure token has Actions: Read & Write on ${repo}`);
+      }
+      localStorage.setItem(PAT_KEY, pat);
+      localStorage.setItem(REPO_KEY, repo);
+      refreshGhBadge();
+      setStatusBox(ghConnectMsg, 'status-ok', `Connected! Ready to trigger <code>${WORKFLOW_FILE}</code> on <strong>${repo}</strong>.`);
+    } catch (err) {
+      setStatusBox(ghConnectMsg, 'status-err', `Connection failed: ${err.message}`);
+    }
+  });
+
+  document.getElementById('clearGhTokenBtn').addEventListener('click', () => {
+    localStorage.removeItem(PAT_KEY);
+    refreshGhBadge();
+    setStatusBox(ghConnectMsg, 'status-info', 'Token cleared from this browser.');
+  });
+
+  // Copy & Download JSON (works even without GitHub token)
+  document.getElementById('copyJsonBtn').addEventListener('click', async () => {
+    const events = buildEventPayload();
+    if (!events.length) {
+      setStatusBox(submitStatusBox, 'status-err', 'Select at least one section (Ops, Dose, Temp, Strip, or Swim) first.');
+      return;
+    }
+    const payload = events.length === 1 ? JSON.stringify(events[0], null, 2) : JSON.stringify(events, null, 2);
+    await navigator.clipboard.writeText(payload);
+    setStatusBox(submitStatusBox, 'status-ok', 'Copied JSON to clipboard! You can also paste it into a Google Doc in <code>Pool/inbox/</code>.');
+  });
+
+  document.getElementById('downloadJsonBtn').addEventListener('click', () => {
+    const events = buildEventPayload();
+    if (!events.length) {
+      setStatusBox(submitStatusBox, 'status-err', 'Select at least one section first.');
+      return;
+    }
+    const payload = events.length === 1 ? JSON.stringify(events[0], null, 2) : JSON.stringify(events, null, 2);
+    const blob = new Blob([payload], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `pool_log_${(logDateEl.value || 'entry').replace(/-/g, '')}.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+    setStatusBox(submitStatusBox, 'status-ok', `Downloaded <code>${a.download}</code> — drop into Drive <code>Pool/inbox/</code> if not using live GitHub sync.`);
+  });
+
+  // Direct Submit -> GitHub Actions workflow_dispatch + live polling
+  const submitBtn = document.getElementById('submitModelBtn');
+  submitBtn.addEventListener('click', async () => {
+    const events = buildEventPayload();
+    if (!events.length) {
+      setStatusBox(submitStatusBox, 'status-err', 'Please check and fill at least one section (e.g. Ops or Chemical Dosage) before submitting.');
+      return;
+    }
+    const pat = localStorage.getItem(PAT_KEY);
+    const repo = localStorage.getItem(REPO_KEY) || 'patjhayes/pool_chemist';
+    if (!pat) {
+      ghSetupPanel.style.display = 'block';
+      setStatusBox(submitStatusBox, 'status-err', 'Connect your fine-grained GitHub token above first (one-time setup per browser), or use Copy/Download JSON.');
+      return;
+    }
+
+    submitBtn.disabled = true;
+    const dispatchedAt = Date.now();
+    setStatusBox(submitStatusBox, 'status-info', `Submitting ${events.length} event(s) to GitHub Actions (<code>${repo}</code>)...`);
+
+    try {
+      const dispatchResp = await fetch(`https://api.github.com/repos/${repo}/actions/workflows/${WORKFLOW_FILE}/dispatches`, {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${pat}`,
+          Accept: 'application/vnd.github+json',
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({
+          ref: 'main',
+          inputs: {
+            dry_run: 'false',
+            event_json: JSON.stringify(events)
+          }
+        })
+      });
+      if (!dispatchResp.ok) {
+        const errTxt = await dispatchResp.text();
+        throw new Error(`Dispatch failed (HTTP ${dispatchResp.status}): ${errTxt}`);
+      }
+
+      setStatusBox(submitStatusBox, 'status-info', 'Workflow triggered! Waiting for GitHub Actions to run the model & redeploy Pages (~45–60 s)...');
+
+      // Poll workflow run status for up to 2.5 minutes
+      let runUrl = `https://github.com/${repo}/actions`;
+      for (let attempt = 0; attempt < 30; attempt++) {
+        await new Promise(r => setTimeout(r, 5000));
+        const runsResp = await fetch(`https://api.github.com/repos/${repo}/actions/workflows/${WORKFLOW_FILE}/runs?event=workflow_dispatch&per_page=5`, {
+          headers: { Authorization: `Bearer ${pat}`, Accept: 'application/vnd.github+json' }
+        });
+        if (!runsResp.ok) continue;
+        const runsData = await runsResp.json();
+        const match = (runsData.workflow_runs || []).find(r => new Date(r.created_at).getTime() >= dispatchedAt - 15000);
+        if (!match) continue;
+        runUrl = match.html_url;
+        if (match.status === 'completed') {
+          if (match.conclusion === 'success') {
+            setStatusBox(
+              submitStatusBox,
+              'status-ok',
+              `<strong>Model updated &amp; Pages deployed!</strong> (<a href="${runUrl}" target="_blank" rel="noopener">View run</a>) ` +
+              `<button type="button" class="btn-primary" style="margin-left:8px;padding:5px 12px;font-size:0.8rem;" onclick="window.location.href=window.location.pathname+'?t='+Date.now()">Reload Updated Dashboard</button>`
+            );
+          } else {
+            setStatusBox(submitStatusBox, 'status-err', `Workflow finished with status <strong>${match.conclusion}</strong>. <a href="${runUrl}" target="_blank" rel="noopener">Inspect run logs</a>.`);
+          }
+          submitBtn.disabled = false;
+          return;
+        }
+        setStatusBox(
+          submitStatusBox,
+          'status-info',
+          `Model run <strong>${match.status.replace('_', ' ')}</strong>... (<a href="${runUrl}" target="_blank" rel="noopener">Watch live on GitHub</a>)`
+        );
+      }
+      setStatusBox(submitStatusBox, 'status-info', `Still running — <a href="${runUrl}" target="_blank" rel="noopener">check GitHub Actions</a> and refresh in a moment.`);
+    } catch (err) {
+      setStatusBox(submitStatusBox, 'status-err', `Error: ${err.message}`);
+    } finally {
+      submitBtn.disabled = false;
+    }
+  });
+})();
+
 if (window.location.hash === '#history') {
   activateTab('history');
+} else if (window.location.hash === '#log') {
+  activateTab('log');
 }
 </script>
 </body>

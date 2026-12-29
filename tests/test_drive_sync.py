@@ -561,5 +561,59 @@ def test_sync_pull_state_uses_drive_output_state(tmp_path: Path):
     assert out.current_estimated_state.salt_ppm == pytest.approx(3123.0)
 
 
+def test_sync_inline_dashboard_event_json_array(tmp_path: Path):
+    """Confirm run_sync ingests inline multi-event dashboard JSON payloads (ops + dose)."""
+    state_copy = tmp_path / "pool_state.json"
+    output_copy = tmp_path / "latest_forecast.json"
+    shutil.copy(STATE_PATH, state_copy)
+    initial_store = load_store(STATE_PATH)
+
+    inbox_id = "1zS7nuRP3gnWhtVLaT-Qihznuf9-QZI1d"
+    processed_id = "1SIpS3NJG4CE6e2P53CV61pWrdfkRaBc7"
+    output_id = "19yPCQ_IQMoF1ieRN4TkC4yZzTFYD66n3"
+    fake_drive = FakeDriveClient({inbox_id: [], processed_id: [], output_id: []})
+
+    payload = json.dumps([
+        {
+            "type": "ops_update",
+            "date": "2026-12-30",
+            "swc_output_pct": 65,
+            "pump_hours": 7.5,
+            "cover_on": 0.75,
+            "notes": "Logged via Dashboard",
+        },
+        {
+            "type": "dose",
+            "date": "2026-12-30",
+            "chemical": "cal_hypo_70pct",
+            "amount": 100,
+            "unit": "g",
+            "notes": "Logged via Dashboard",
+        },
+    ])
+
+    out = run_sync(
+        config_path=CONFIG_PATH,
+        state_path=state_copy,
+        output_path=output_copy,
+        days=7,
+        dry_run=False,
+        weather_file=SAMPLE_WEATHER,
+        offline=True,
+        drive_client=fake_drive,
+        event_json=payload,
+    )
+
+    assert any(item.filename == "dashboard_submission.json" and item.status == "ingested" for item in out.ingested_files)
+    saved = load_store(state_copy)
+    assert saved.current_operations is not None
+    assert saved.current_operations.swc_output_pct == 65.0
+    assert saved.current_operations.pump_hours == 7.5
+    assert saved.current_operations.cover_on == pytest.approx(0.75)
+    assert len(saved.dose_events) == len(initial_store.dose_events) + 1
+    assert saved.dose_events[-1].chemical == "cal_hypo_70pct"
+
+
+
 
 
