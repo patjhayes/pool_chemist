@@ -479,7 +479,7 @@ def test_google_doc_ingestion_with_prose_curly_quotes_and_multi_events(tmp_path:
         "```\n\n"
         "And your thermometer check:\n"
         "```json\n"
-        '{"type": "temp", "date": "2026-12-24", "reading_c": 32.0, "pump_running": false, "time_of_day": "afternoon"}\n'
+        '{"type": "temp", "date": "2026-12-24", "reading_c": 32.0, "pump_running": false, "cover_on": true, "time_of_day": "afternoon"}\n'
         "```\n"
     )
 

@@ -21,7 +21,7 @@ from .weather import seasonal_fallback_day
 
 AWST = ZoneInfo("Australia/Perth")
 
-CHLORINE_DOSE_KEYS = {"liquid_chlorine_12_5pct", "cal_hypo_65pct"}
+CHLORINE_DOSE_KEYS = {"liquid_chlorine_12_5pct", "cal_hypo_65pct", "cal_hypo_70pct"}
 PH_DOSE_KEYS = {"hydrochloric_acid_32pct", "sodium_bicarbonate", "soda_ash"}
 
 
@@ -198,6 +198,7 @@ def _build_historical_series(
 def _format_dose_label(dose: DoseEvent) -> str:
     short_names = {
         "liquid_chlorine_12_5pct": "Liq Cl",
+        "cal_hypo_70pct": "Gran Cl",
         "cal_hypo_65pct": "CalHypo",
         "hydrochloric_acid_32pct": "Acid",
         "sodium_bicarbonate": "Buffer",

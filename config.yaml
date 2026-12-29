@@ -137,6 +137,12 @@ chemicals:
     fc_ppm_per_100ml_per_10kl: 1.25
     ph_delta_per_100ml_per_10kl: 0.02
     salt_ppm_per_100ml_per_10kl: 2.0
+  cal_hypo_70pct:
+    label: "Granular Pool Chlorine (70% Calcium Hypochlorite)"
+    unit: "g"
+    fc_ppm_per_100g_per_10kl: 7.0
+    ph_delta_per_100g_per_10kl: 0.04
+    calcium_hardness_ppm_per_100g_per_10kl: 4.8
   cal_hypo_65pct:
     label: "Calcium Hypochlorite (65% Granular Chlorine)"
     unit: "g"

@@ -178,24 +178,25 @@ def build_alerts_and_recommendations(
                 ),
             )
         )
-        # Calculate immediate liquid chlorine (12.5%) dose to reach 3.0 ppm
+        # Calculate immediate 70% granular pool chlorine (cal-hypo) dose to reach 3.0 ppm
         fc_deficit = max(0.0, 3.0 - current.free_chlorine_ppm)
-        spec = config.chemicals.get("liquid_chlorine_12_5pct")
-        if spec and spec.fc_ppm_per_100ml_per_10kl > 0:
-            ml_needed = _round_to_nearest(
-                (fc_deficit / spec.fc_ppm_per_100ml_per_10kl) * 100.0 * vol_10kl, 50.0
+        spec = config.chemicals.get("cal_hypo_70pct") or config.chemicals.get("cal_hypo_65pct")
+        if spec and spec.fc_ppm_per_100g_per_10kl > 0:
+            grams_needed = _round_to_nearest(
+                (fc_deficit / spec.fc_ppm_per_100g_per_10kl) * 100.0 * vol_10kl, 10.0
             )
             recs.append(
                 Recommendation(
                     priority="high",
                     category="dosing",
                     action=(
-                        f"Add ~{int(ml_needed)} mL of 12.5% liquid chlorine this evening to boost "
-                        f"Free Chlorine from {current.free_chlorine_ppm:.2f} ppm to ~3.0 ppm."
+                        f"Pre-dissolve ~{int(grams_needed)} g of 70% granular pool chlorine in a bucket "
+                        f"of water and broadcast this evening to boost Free Chlorine from "
+                        f"{current.free_chlorine_ppm:.2f} ppm to ~3.0 ppm."
                     ),
                     rationale=(
-                        f"Sized for {int(vol_l):,} L pool; evening dosing avoids immediate UV burn-off "
-                        "while restoring safe sanitisation."
+                        f"Sized for {int(vol_l):,} L fibreglass pool (pre-dissolving protects the "
+                        "fibreglass gelcoat from bleaching; evening dosing avoids immediate UV burn-off)."
                     ),
                 )
             )
