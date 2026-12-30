@@ -1071,23 +1071,48 @@ DASHBOARD_HTML_TEMPLATE = """<!DOCTYPE html>
       <!-- 5. Swim / Cover-Off Window -->
       <section class="log-card" id="cardSwim">
         <div class="log-card-head">
-          <label><input type="checkbox" id="chkSwim" /> 5. Swim / Cover-Off Window</label>
+          <label><input type="checkbox" id="chkSwim" /> 5. Swim Load &amp; Timing Window</label>
           <span class="badge type-shop">swim</span>
         </div>
         <div class="field-row">
           <div class="field">
-            <label for="inpSwimWin">Cover-Off Window (24h)</label>
-            <input id="inpSwimWin" type="text" placeholder="e.g. 16:00-17:30" />
-          </div>
-          <div class="field">
-            <label for="inpSwimBathers">Bathers</label>
+            <label for="inpSwimBathers">Number of Swimmers</label>
             <input id="inpSwimBathers" type="number" min="0" max="30" step="1" value="2" />
+            <div class="quick-pills">
+              <button type="button" class="q-pill" data-set="inpSwimBathers:1">1</button>
+              <button type="button" class="q-pill" data-set="inpSwimBathers:2">2</button>
+              <button type="button" class="q-pill" data-set="inpSwimBathers:4">4</button>
+              <button type="button" class="q-pill" data-set="inpSwimBathers:6">6</button>
+              <button type="button" class="q-pill" data-set="inpSwimBathers:8">8</button>
+            </div>
           </div>
           <div class="field">
             <label for="inpSwimHrs">Duration (hr)</label>
-            <input id="inpSwimHrs" type="number" min="0" max="12" step="0.5" value="1.0" />
+            <input id="inpSwimHrs" type="number" min="0" max="12" step="0.25" value="1.0" />
+            <div class="quick-pills">
+              <button type="button" class="q-pill" data-set="inpSwimHrs:0.5">0.5h</button>
+              <button type="button" class="q-pill" data-set="inpSwimHrs:1">1h</button>
+              <button type="button" class="q-pill" data-set="inpSwimHrs:1.5">1.5h</button>
+              <button type="button" class="q-pill" data-set="inpSwimHrs:2">2h</button>
+            </div>
           </div>
         </div>
+        <div class="field-row">
+          <div class="field">
+            <label for="inpSwimStart">Cover-Off Start (AWST)</label>
+            <input id="inpSwimStart" type="time" value="16:00" />
+          </div>
+          <div class="field">
+            <label for="inpSwimEnd">Cover-Off End (AWST)</label>
+            <input id="inpSwimEnd" type="time" value="17:00" />
+          </div>
+        </div>
+        <div class="quick-pills" style="margin-bottom:8px;">
+          <button type="button" class="q-pill" data-swim-win="12:00,13:30">Midday 12:00–13:30</button>
+          <button type="button" class="q-pill" data-swim-win="16:00,17:30">Afternoon 16:00–17:30</button>
+          <button type="button" class="q-pill" data-swim-win="17:00,18:30">Evening 17:00–18:30</button>
+        </div>
+        <div id="swimImpactHint" style="font-size:0.76rem;color:#0369a1;font-weight:600;"></div>
       </section>
     </div>
 
@@ -1811,6 +1836,56 @@ function renderHistoryDashboard() {
     });
   });
 
+  // Swim start/end time pickers -> auto-compute duration (hr) & live FC impact hint
+  const inpSwimStart = document.getElementById('inpSwimStart');
+  const inpSwimEnd = document.getElementById('inpSwimEnd');
+  const inpSwimHrs = document.getElementById('inpSwimHrs');
+  const inpSwimBathers = document.getElementById('inpSwimBathers');
+  const swimImpactHint = document.getElementById('swimImpactHint');
+
+  function syncSwimDurationFromWindow() {
+    const s = inpSwimStart.value;
+    const e = inpSwimEnd.value;
+    if (s && e) {
+      const [sh, sm] = s.split(':').map(Number);
+      const [eh, em] = e.split(':').map(Number);
+      const diffMins = (eh * 60 + em) - (sh * 60 + sm);
+      if (diffMins > 0) {
+        inpSwimHrs.value = Number((diffMins / 60).toFixed(2));
+      }
+    }
+    updateSwimHint();
+  }
+
+  function updateSwimHint() {
+    const b = Math.max(0, Number(inpSwimBathers.value || 0));
+    const h = Math.max(0, Number(inpSwimHrs.value || 0));
+    const bh = b * h;
+    const fcEst = (bh * 0.25).toFixed(2);
+    const winStr = (inpSwimStart.value && inpSwimEnd.value) ? ` • ${inpSwimStart.value}–${inpSwimEnd.value}` : '';
+    swimImpactHint.textContent = `${b} swimmer${b === 1 ? '' : 's'} × ${h} hr = ${bh.toFixed(1)} bather-hrs (~-${fcEst} ppm FC${winStr})`;
+  }
+
+  inpSwimStart.addEventListener('change', () => { syncSwimDurationFromWindow(); refreshPreview(); });
+  inpSwimEnd.addEventListener('change', () => { syncSwimDurationFromWindow(); refreshPreview(); });
+  inpSwimHrs.addEventListener('input', updateSwimHint);
+  inpSwimBathers.addEventListener('input', updateSwimHint);
+  document.querySelectorAll('.q-pill[data-swim-win]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const [st, en] = btn.dataset.swimWin.split(',');
+      inpSwimStart.value = st;
+      inpSwimEnd.value = en;
+      syncSwimDurationFromWindow();
+      const chkSwim = document.getElementById('chkSwim');
+      if (!chkSwim.checked) {
+        chkSwim.checked = true;
+        document.getElementById('cardSwim').classList.add('enabled');
+      }
+      refreshPreview();
+    });
+  });
+  updateSwimHint();
+
   [logDateEl, logTimeEl, logNotesEl].forEach(el => el.addEventListener('input', refreshPreview));
 
   function buildEventPayload() {
@@ -1882,9 +1957,11 @@ function renderHistoryDashboard() {
     }
 
     if (document.getElementById('chkSwim').checked) {
-      const win = document.getElementById('inpSwimWin').value.trim();
-      const bathers = Number(document.getElementById('inpSwimBathers').value || 0);
-      const hrs = Number(document.getElementById('inpSwimHrs').value || 0);
+      const st = inpSwimStart.value;
+      const en = inpSwimEnd.value;
+      const win = (st && en) ? `${st}-${en}` : '';
+      const bathers = Number(inpSwimBathers.value || 0);
+      const hrs = Number(inpSwimHrs.value || 0);
       const swimEv = {
         type: 'swim',
         date: dateVal,
