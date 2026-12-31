@@ -2120,15 +2120,20 @@ function renderHistoryDashboard() {
 
       setStatusBox(submitStatusBox, 'status-info', 'Workflow triggered! Waiting for GitHub Actions to run the model & redeploy Pages (~45–60 s)...');
 
-      // Poll workflow run status for up to 2.5 minutes
+      // Poll workflow run status for up to 2.5 minutes (resilient to brief mobile network drops)
       let runUrl = `https://github.com/${repo}/actions`;
       for (let attempt = 0; attempt < 30; attempt++) {
         await new Promise(r => setTimeout(r, 5000));
-        const runsResp = await fetch(`https://api.github.com/repos/${repo}/actions/workflows/${WORKFLOW_FILE}/runs?event=workflow_dispatch&per_page=5`, {
-          headers: { Authorization: `Bearer ${pat}`, Accept: 'application/vnd.github+json' }
-        });
-        if (!runsResp.ok) continue;
-        const runsData = await runsResp.json();
+        let runsData;
+        try {
+          const runsResp = await fetch(`https://api.github.com/repos/${repo}/actions/workflows/${WORKFLOW_FILE}/runs?event=workflow_dispatch&per_page=5`, {
+            headers: { Authorization: `Bearer ${pat}`, Accept: 'application/vnd.github+json' }
+          });
+          if (!runsResp.ok) continue;
+          runsData = await runsResp.json();
+        } catch (_pollErr) {
+          continue;
+        }
         const match = (runsData.workflow_runs || []).find(r => new Date(r.created_at).getTime() >= dispatchedAt - 15000);
         if (!match) continue;
         runUrl = match.html_url;
