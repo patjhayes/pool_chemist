@@ -94,6 +94,7 @@ class OperationsDefaults(BaseModel):
     pump_hours: float = 6.0
     swc_output_pct: float = 50.0
     cover_on: Union[bool, float] = 1.0
+    cover_on_night: Optional[Union[bool, float]] = None
 
 
 class TargetRanges(BaseModel):
@@ -230,6 +231,7 @@ class OperationalDay(BaseModel):
     pump_hours: float = Field(ge=0.0, le=24.0)
     swc_output_pct: float = Field(ge=0.0, le=100.0)
     cover_on: float = Field(default=0.0, ge=0.0, le=1.0)
+    cover_on_night: Optional[float] = Field(default=None, ge=0.0, le=1.0)
     auto_acid_doser_ml: float = Field(default=0.0, ge=0.0)
     cover_off_windows: List[str] = Field(default_factory=list)
     bather_hours: float = Field(default=0.0, ge=0.0)
@@ -240,6 +242,19 @@ class OperationalDay(BaseModel):
         if isinstance(v, bool):
             return 1.0 if v else 0.0
         return float(v)
+
+    @field_validator("cover_on_night", mode="before")
+    @classmethod
+    def _coerce_cover_on_night(cls, v: Optional[Union[bool, int, float]]) -> Optional[float]:
+        if v is None:
+            return None
+        if isinstance(v, bool):
+            return 1.0 if v else 0.0
+        return float(v)
+
+    @property
+    def effective_cover_on_night(self) -> float:
+        return self.cover_on if self.cover_on_night is None else self.cover_on_night
 
 
 class CalibrationState(BaseModel):

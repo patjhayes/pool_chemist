@@ -741,7 +741,10 @@ DASHBOARD_HTML_TEMPLATE = """<!DOCTYPE html>
     <section class="sim-bar">
       <div class="sim-header">
         <div class="sim-title">Interactive What-If Simulator (Live 7-Day Preview)</div>
-        <button class="btn-reset" id="resetSimBtn" type="button">Reset to Model Assumptions</button>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;">
+          <button class="btn-reset" id="presetDayOnNightOffBtn" type="button">Day ON / Night OFF</button>
+          <button class="btn-reset" id="resetSimBtn" type="button">Reset to Model Assumptions</button>
+        </div>
       </div>
       <div class="sim-grid">
         <div class="control">
@@ -753,8 +756,12 @@ DASHBOARD_HTML_TEMPLATE = """<!DOCTYPE html>
           <input id="simPump" type="range" min="1" max="12" step="0.5" />
         </div>
         <div class="control">
-          <label><span>EnergyGuard SLA Cover On</span><span id="lblCover">100%</span></label>
+          <label><span>Day Cover On (UV + Solar)</span><span id="lblCover">100%</span></label>
           <input id="simCover" type="range" min="0" max="100" step="10" />
+        </div>
+        <div class="control">
+          <label><span>Night Cover On (Cooling)</span><span id="lblCoverNight">100%</span></label>
+          <input id="simCoverNight" type="range" min="0" max="100" step="10" />
         </div>
       </div>
     </section>
@@ -955,14 +962,30 @@ DASHBOARD_HTML_TEMPLATE = """<!DOCTYPE html>
         </div>
         <div class="field-row">
           <div class="field">
-            <label for="inpCover">EnergyGuard Cover On (%)</label>
+            <label for="inpCover">Day Cover On (%)</label>
             <input id="inpCover" type="number" min="0" max="100" step="5" />
             <div class="quick-pills">
-              <button type="button" class="q-pill" data-set="inpCover:0">OFF (0%)</button>
-              <button type="button" class="q-pill" data-set="inpCover:75">1/4 Vent (75%)</button>
-              <button type="button" class="q-pill" data-set="inpCover:100">ON (100%)</button>
+              <button type="button" class="q-pill" data-set="inpCover:0">0%</button>
+              <button type="button" class="q-pill" data-set="inpCover:75">75%</button>
+              <button type="button" class="q-pill" data-set="inpCover:100">100%</button>
             </div>
           </div>
+          <div class="field">
+            <label for="inpCoverNight">Night Cover On (%)</label>
+            <input id="inpCoverNight" type="number" min="0" max="100" step="5" />
+            <div class="quick-pills">
+              <button type="button" class="q-pill" data-set="inpCoverNight:0">OFF (0%)</button>
+              <button type="button" class="q-pill" data-set="inpCoverNight:75">1/4 Vent</button>
+              <button type="button" class="q-pill" data-set="inpCoverNight:100">ON (100%)</button>
+            </div>
+          </div>
+        </div>
+        <div class="quick-pills" style="margin-bottom:8px;">
+          <button type="button" class="q-pill" id="opsPresetDayOnNightOff" style="background:#e0f2fe;border-color:#7dd3fc;color:#0369a1;">Day ON / Night OFF (100% / 0%)</button>
+          <button type="button" class="q-pill" id="opsPresetBothOn">Both ON (100%)</button>
+          <button type="button" class="q-pill" id="opsPresetBothOff">Both OFF (0%)</button>
+        </div>
+        <div class="field-row">
           <div class="field">
             <label for="inpAcidDoser">Auto Acid Doser (mL/day)</label>
             <input id="inpAcidDoser" type="number" min="0" max="1000" step="10" value="0" />
@@ -1191,9 +1214,16 @@ document.getElementById('poolSubtitle').textContent =
 document.getElementById('updatedPill').innerHTML = `<strong>Updated:</strong> ${DATA.updated_awst}`;
 
 function renderAssumptionsPills(ops) {
-  const coverStr = ops.cover_on >= 0.99
-    ? `ON (100% • ${DATA.pool.cover_label})`
-    : (ops.cover_on <= 0.01 ? 'OFF (0%)' : `PARTIAL (${Math.round(ops.cover_on * 100)}% • ${DATA.pool.cover_label})`);
+  const dayCov = Number(ops.cover_on ?? 0);
+  const nightCov = (ops.cover_on_night === null || ops.cover_on_night === undefined) ? dayCov : Number(ops.cover_on_night);
+  let coverStr;
+  if (Math.abs(dayCov - nightCov) > 0.01) {
+    coverStr = `Day ${Math.round(dayCov * 100)}% / Night ${Math.round(nightCov * 100)}% (${DATA.pool.cover_label})`;
+  } else {
+    coverStr = dayCov >= 0.99
+      ? `ON (100% • ${DATA.pool.cover_label})`
+      : (dayCov <= 0.01 ? 'OFF (0%)' : `PARTIAL (${Math.round(dayCov * 100)}% • ${DATA.pool.cover_label})`);
+  }
   const pills = [
     `<strong>Cover:</strong> ${coverStr}`,
     `<strong>Chlorinator:</strong> ${Math.round(ops.swc_output_pct)}%`,
@@ -1370,30 +1400,37 @@ renderTable(DATA.forecast);
 const simSwc = document.getElementById('simSwc');
 const simPump = document.getElementById('simPump');
 const simCover = document.getElementById('simCover');
+const simCoverNight = document.getElementById('simCoverNight');
 
 function syncControlsToDefaults() {
   simSwc.value = DATA.operations.swc_output_pct;
   simPump.value = DATA.operations.pump_hours;
   simCover.value = Math.round(DATA.operations.cover_on * 100);
+  const nightDef = (DATA.operations.cover_on_night === null || DATA.operations.cover_on_night === undefined)
+    ? DATA.operations.cover_on : DATA.operations.cover_on_night;
+  simCoverNight.value = Math.round(nightDef * 100);
   updateControlLabels();
 }
 function updateControlLabels() {
   document.getElementById('lblSwc').textContent = `${simSwc.value}%`;
   document.getElementById('lblPump').textContent = `${Number(simPump.value).toFixed(1)} hr/day`;
   document.getElementById('lblCover').textContent = `${simCover.value}%`;
+  document.getElementById('lblCoverNight').textContent = `${simCoverNight.value}%`;
 }
 
 function runWhatIf() {
   updateControlLabels();
   const swcPct = Number(simSwc.value);
   const pumpHrs = Number(simPump.value);
-  const coverFrac = Number(simCover.value) / 100.0;
+  const dayCov = Number(simCover.value) / 100.0;
+  const nightCov = Number(simCoverNight.value) / 100.0;
 
   renderAssumptionsPills({
     ...DATA.operations,
     swc_output_pct: swcPct,
     pump_hours: pumpHrs,
-    cover_on: coverFrac
+    cover_on: dayCov,
+    cover_on_night: nightCov
   });
 
   const p = DATA.model_params;
@@ -1422,17 +1459,18 @@ function runWhatIf() {
     const w = entry.weather;
     const idx = DATA.today_index + 1 + i;
 
-    // Temp
+    // Temp (daytime SLA solar gain uses dayCov; overnight heat loss uses nightCov)
     const uvNorm = Math.min(1.0, Math.max(0.0, w.uv_index_max / 12.0));
-    const solarGain = (0.35 + (p.energyguard_sla_max_solar_gain_c - 0.35) * uvNorm) * coverFrac * cal.thermal_gain_multiplier;
+    const solarGain = (0.35 + (p.energyguard_sla_max_solar_gain_c - 0.35) * uvNorm) * dayCov * cal.thermal_gain_multiplier;
     const nightGrad = Math.max(0.0, wt - w.temp_min_c);
-    const nightLoss = p.overnight_heat_loss_coeff * (nightGrad + 2.0) * (1.0 - p.energyguard_sla_overnight_loss_reduction * coverFrac);
+    const nightLoss = p.overnight_heat_loss_coeff * (nightGrad + 2.0) * (1.0 - p.energyguard_sla_overnight_loss_reduction * nightCov);
     const meanAir = 0.5 * (w.temp_max_c + w.temp_min_c);
     wt = Math.min(38.0, Math.max(8.0, wt + 0.12 * (meanAir - wt) + solarGain - nightLoss));
 
-    // Evap
+    // Evap (65% daytime / 35% overnight split)
     const evapOpen = Math.max(0.5, p.base_evap_mm_per_day_at_25c + p.evap_temp_slope_mm_per_c * (w.temp_max_c - 25.0));
-    const evapMm = evapOpen * (1.0 - evapRed * coverFrac);
+    const effEvapCov = 0.65 * dayCov + 0.35 * nightCov;
+    const evapMm = evapOpen * (1.0 - evapRed * effEvapCov);
     const evapL = evapMm * DATA.pool.surface_area_m2;
 
     // Dilution
@@ -1448,20 +1486,21 @@ function runWhatIf() {
     const cl2G = san.rated_g_per_hr * salFactor * (swcPct / 100.0) * pumpHrs;
     const fcGen = cl2G / (volL / 1000.0);
 
-    // UV & demand
+    // UV (daytime only -> dayCov) & thermal/organic demand
     const cyaShield = 1.0 / (1.0 + p.cya_shield_factor * Math.max(0.0, cya));
-    const kUv = p.base_uv_decay_per_uv_index * w.uv_index_max * cyaShield * (1.0 - uvRed * coverFrac) * cal.uv_decay_multiplier;
+    const kUv = p.base_uv_decay_per_uv_index * w.uv_index_max * cyaShield * (1.0 - uvRed * dayCov) * cal.uv_decay_multiplier;
     const tempFactor = Math.pow(p.thermal_q10, (wt - 20.0) / 10.0);
     const demand = (p.base_organic_demand_ppm_per_day * tempFactor + p.phosphate_demand_ppm_per_ppm * Math.max(0.0, phos - t.phosphates[1])) * cal.thermal_demand_multiplier;
     const fcStart = fc * ret;
     const netSrc = fcGen - demand;
     fc = kUv > 1e-6 ? Math.max(0.0, fcStart * Math.exp(-kUv) + (netSrc / kUv) * (1.0 - Math.exp(-kUv))) : Math.max(0.0, fcStart + netSrc);
 
-    // pH
+    // pH (CO2 outgassing averaged across day & night cover)
     const taBuf = 100.0 / Math.max(40.0, ta);
     const phSwc = (cl2G / 100.0) * p.ph_rise_per_100g_cl2 * taBuf * cal.ph_drift_multiplier;
     const co2Drive = Math.max(0.25, (8.2 - ph) / 0.8) * (ta / 100.0);
-    const phCo2 = p.base_co2_ph_rise_per_day * co2Drive * (1.0 - p.cover_outgassing_reduction * coverFrac) * cal.ph_drift_multiplier;
+    const avgCov = 0.5 * (dayCov + nightCov);
+    const phCo2 = p.base_co2_ph_rise_per_day * co2Drive * (1.0 - p.cover_outgassing_reduction * avgCov) * cal.ph_drift_multiplier;
     ph = Math.min(9.0, Math.max(6.0, ph + phSwc + phCo2));
 
     newPredFc[idx] = Number(fc.toFixed(2));
@@ -1498,7 +1537,12 @@ function runWhatIf() {
 }
 
 syncControlsToDefaults();
-[simSwc, simPump, simCover].forEach(el => el.addEventListener('input', runWhatIf));
+[simSwc, simPump, simCover, simCoverNight].forEach(el => el.addEventListener('input', runWhatIf));
+document.getElementById('presetDayOnNightOffBtn').addEventListener('click', () => {
+  simCover.value = 100;
+  simCoverNight.value = 0;
+  runWhatIf();
+});
 document.getElementById('resetSimBtn').addEventListener('click', () => {
   syncControlsToDefaults();
   renderAssumptionsPills(DATA.operations);
@@ -1778,6 +1822,9 @@ function renderHistoryDashboard() {
   document.getElementById('inpSwc').value = Math.round(DATA.operations.swc_output_pct);
   document.getElementById('inpPump').value = Number(DATA.operations.pump_hours);
   document.getElementById('inpCover').value = Math.round(DATA.operations.cover_on * 100);
+  const nightDefOps = (DATA.operations.cover_on_night === null || DATA.operations.cover_on_night === undefined)
+    ? DATA.operations.cover_on : DATA.operations.cover_on_night;
+  document.getElementById('inpCoverNight').value = Math.round(nightDefOps * 100);
   document.getElementById('inpAcidDoser').value = Math.round(DATA.operations.auto_acid_doser_ml || 0);
 
   // Sync unit when chemical changes
@@ -1835,6 +1882,21 @@ function renderHistoryDashboard() {
       }
     });
   });
+
+  // Ops Day/Night cover preset pills
+  function setOpsCoverPreset(dayVal, nightVal) {
+    document.getElementById('inpCover').value = dayVal;
+    document.getElementById('inpCoverNight').value = nightVal;
+    const chkOps = document.getElementById('chkOps');
+    if (!chkOps.checked) {
+      chkOps.checked = true;
+      document.getElementById('cardOps').classList.add('enabled');
+    }
+    refreshPreview();
+  }
+  document.getElementById('opsPresetDayOnNightOff').addEventListener('click', () => setOpsCoverPreset(100, 0));
+  document.getElementById('opsPresetBothOn').addEventListener('click', () => setOpsCoverPreset(100, 100));
+  document.getElementById('opsPresetBothOff').addEventListener('click', () => setOpsCoverPreset(0, 0));
 
   // Swim start/end time pickers -> auto-compute duration (hr) & live FC impact hint
   const inpSwimStart = document.getElementById('inpSwimStart');
@@ -1901,6 +1963,7 @@ function renderHistoryDashboard() {
       const swc = Number(document.getElementById('inpSwc').value);
       const pump = Number(document.getElementById('inpPump').value);
       const coverPct = Number(document.getElementById('inpCover').value);
+      const coverNightPct = Number(document.getElementById('inpCoverNight').value);
       const acid = Number(document.getElementById('inpAcidDoser').value || 0);
       events.push({
         type: 'ops_update',
@@ -1908,6 +1971,7 @@ function renderHistoryDashboard() {
         swc_output_pct: Math.min(100, Math.max(0, swc)),
         pump_hours: Math.min(24, Math.max(0, pump)),
         cover_on: Number((Math.min(100, Math.max(0, coverPct)) / 100).toFixed(2)),
+        cover_on_night: Number((Math.min(100, Math.max(0, coverNightPct)) / 100).toFixed(2)),
         auto_acid_doser_ml_per_day: Math.max(0, acid),
         notes: baseNote
       });

@@ -209,7 +209,13 @@ class GeminiOpsUpdateEvent(BaseModel):
         default=None,
         ge=0.0,
         le=1.0,
-        validation_alias=AliasChoices("cover_on", "cover", "cover_fraction"),
+        validation_alias=AliasChoices("cover_on", "cover", "cover_fraction", "cover_on_day"),
+    )
+    cover_on_night: Optional[float] = Field(
+        default=None,
+        ge=0.0,
+        le=1.0,
+        validation_alias=AliasChoices("cover_on_night", "cover_night", "night_cover", "overnight_cover"),
     )
     auto_acid_doser_ml_per_day: Optional[float] = Field(
         default=None,
@@ -218,7 +224,7 @@ class GeminiOpsUpdateEvent(BaseModel):
     )
     notes: Optional[str] = None
 
-    @field_validator("cover_on", mode="before")
+    @field_validator("cover_on", "cover_on_night", mode="before")
     @classmethod
     def _coerce_cover(cls, v: Any) -> Optional[float]:
         if v is None:
@@ -848,6 +854,10 @@ def _apply_ops_update(store: PoolStore, ev: GeminiOpsUpdateEvent, config: AppCon
         updates["swc_output_pct"] = ev.swc_output_pct
     if ev.cover_on is not None:
         updates["cover_on"] = ev.cover_on
+    if ev.cover_on_night is not None:
+        updates["cover_on_night"] = ev.cover_on_night
+    elif ev.cover_on is not None and base.cover_on_night is None:
+        updates["cover_on_night"] = ev.cover_on
     if ev.auto_acid_doser_ml_per_day is not None:
         updates["auto_acid_doser_ml"] = ev.auto_acid_doser_ml_per_day
     updated_ops = base.model_copy(update=updates)

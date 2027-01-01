@@ -265,12 +265,16 @@ def generate_chemistry_chart(
     cover_label_name = "EnergyGuard SLA" if config.pool.cover_type == "energyguard_sla" else (
         "Solar Cover" if config.pool.cover_type == "standard_solar" else "Cover"
     )
-    if ops.cover_on >= 0.99:
+    day_c = ops.cover_on
+    night_c = ops.effective_cover_on_night
+    if abs(day_c - night_c) > 0.01:
+        cover_status = f"Day {day_c:.0%} / Night {night_c:.0%} ({cover_label_name})"
+    elif day_c >= 0.99:
         cover_status = f"ON (100% • {cover_label_name})"
-    elif ops.cover_on <= 0.01:
+    elif day_c <= 0.01:
         cover_status = "OFF (0%)"
     else:
-        cover_status = f"PARTIAL ({ops.cover_on:.0%} • {cover_label_name})"
+        cover_status = f"PARTIAL ({day_c:.0%} • {cover_label_name})"
     acid_str = f" | Auto Acid: {ops.auto_acid_doser_ml:.0f} mL/day" if ops.auto_acid_doser_ml > 0 else ""
     assumptions_banner = (
         f"Model Assumptions:  Cover: {cover_status}  |  "

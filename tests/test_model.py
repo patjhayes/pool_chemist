@@ -62,6 +62,31 @@ def test_cover_uv_protection_dynamics():
     assert st_cov.free_chlorine_ppm > st_open.free_chlorine_ppm
 
 
+def test_day_on_night_off_cover_physics():
+    cfg = load_config(CONFIG_PATH)
+    store = load_store(STATE_PATH)
+    state = store.current_state.model_copy(
+        update={"free_chlorine_ppm": 3.0, "total_chlorine_ppm": 3.1, "water_temp_c": 32.0}
+    )
+    wday = WeatherDay(date=date(2026, 12, 31), uv_index_max=12.0, temp_max_c=34.0, temp_min_c=16.0, rainfall_mm=0.0)
+    cal = CalibrationState()
+
+    ops_both_on = OperationalDay(pump_hours=6.0, swc_output_pct=50.0, cover_on=1.0, cover_on_night=1.0)
+    ops_day_on_night_off = OperationalDay(pump_hours=6.0, swc_output_pct=50.0, cover_on=1.0, cover_on_night=0.0)
+    ops_both_off = OperationalDay(pump_hours=6.0, swc_output_pct=50.0, cover_on=0.0, cover_on_night=0.0)
+
+    st_on, br_on = step_day(state, wday, ops_both_on, cfg, cal)
+    st_split, br_split = step_day(state, wday, ops_day_on_night_off, cfg, cal)
+    st_off, br_off = step_day(state, wday, ops_both_off, cfg, cal)
+
+    # Day ON / Night OFF cools water significantly vs Both ON
+    assert st_split.water_temp_c < st_on.water_temp_c - 1.0
+    # Preserves daytime UV shielding (same UV decay as Both ON, much less than Both OFF)
+    assert br_split.fc_uv_loss_ppm < br_off.fc_uv_loss_ppm * 0.35
+    # Evaporation sits strictly between Both ON (~2%) and Both OFF (100%)
+    assert br_on.evaporation_litres < br_split.evaporation_litres < br_off.evaporation_litres
+
+
 def test_auto_acid_doser_and_ph_drift():
     cfg = load_config(CONFIG_PATH)
     store = load_store(STATE_PATH)

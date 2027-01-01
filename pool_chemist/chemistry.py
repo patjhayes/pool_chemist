@@ -235,6 +235,9 @@ def step_day(
         evap_reduction = 0.0
         uv_reduction = 0.0
 
+    day_cov = ops.cover_on
+    night_cov = ops.effective_cover_on_night
+
     # 2. Water temperature thermal dynamics
     if cover_type == "energyguard_sla":
         # Daytime IR solar gain (+1.5 to +2.5 C/day on sunny high-UV days when covered),
@@ -242,14 +245,14 @@ def step_day(
         uv_norm = min(1.0, max(0.0, weather.uv_index_max / 12.0))
         sla_solar_gain_c = (
             (0.35 + (params.energyguard_sla_max_solar_gain_c - 0.35) * uv_norm)
-            * ops.cover_on
+            * day_cov
             * calibration.thermal_gain_multiplier
         )
-        # Overnight radiative/evaporative heat loss (cut by ~70% when EnergyGuard SLA is on)
+        # Overnight radiative/evaporative heat loss (cut by ~70% when EnergyGuard SLA is on overnight)
         night_gradient = max(0.0, working.water_temp_c - weather.temp_min_c)
         uncovered_overnight_loss_c = params.overnight_heat_loss_coeff * (night_gradient + 2.0)
         net_overnight_loss_c = uncovered_overnight_loss_c * (
-            1.0 - params.energyguard_sla_overnight_loss_reduction * ops.cover_on
+            1.0 - params.energyguard_sla_overnight_loss_reduction * night_cov
         )
         ambient_exchange_c = 0.12 * (weather.temp_mean_c - working.water_temp_c)
         next_temp = min(
@@ -257,15 +260,16 @@ def step_day(
             max(8.0, working.water_temp_c + ambient_exchange_c + sla_solar_gain_c - net_overnight_loss_c),
         )
     else:
-        target_temp = weather.temp_mean_c + params.cover_temp_bonus_c * ops.cover_on
+        target_temp = weather.temp_mean_c + params.cover_temp_bonus_c * (0.5 * (day_cov + night_cov))
         next_temp = working.water_temp_c + params.water_temp_alpha * (target_temp - working.water_temp_c)
 
-    # 3. Evaporation (mm & litres using pool surface_area_m2) & rainfall dilution
+    # 3. Evaporation (65% daytime / 35% overnight split) & rainfall dilution
     evap_uncovered = max(
         0.5,
         params.base_evap_mm_per_day_at_25c + params.evap_temp_slope_mm_per_c * (weather.temp_max_c - 25.0),
     )
-    evap_mm = evap_uncovered * (1.0 - evap_reduction * ops.cover_on)
+    eff_evap_cov = 0.65 * day_cov + 0.35 * night_cov
+    evap_mm = evap_uncovered * (1.0 - evap_reduction * eff_evap_cov)
     # 1 mm of water over 1 m^2 = 1 litre
     evap_litres = evap_mm * config.pool.surface_area_m2
 
@@ -340,7 +344,8 @@ def step_day(
     )
     # CO2 outgassing scales with TA and is faster when pH is lower (more dissolved CO2)
     co2_drive = max(0.25, (8.2 - working.ph) / 0.8) * (ta_after_dilution / 100.0)
-    cover_gas_factor = 1.0 - params.cover_outgassing_reduction * ops.cover_on
+    avg_cov = 0.5 * (day_cov + night_cov)
+    cover_gas_factor = 1.0 - params.cover_outgassing_reduction * avg_cov
     ph_co2_delta = (
         params.base_co2_ph_rise_per_day
         * co2_drive
@@ -425,5 +430,6 @@ def default_operations_from_config(config: AppConfig) -> OperationalDay:
         pump_hours=config.operations_defaults.pump_hours,
         swc_output_pct=config.operations_defaults.swc_output_pct,
         cover_on=config.operations_defaults.cover_on,
+        cover_on_night=config.operations_defaults.cover_on_night,
         auto_acid_doser_ml=config.sanitiser.auto_acid_doser_ml_per_day,
     )

@@ -76,6 +76,7 @@ def _run_forecast_and_save(
     pump_hours: Optional[float] = None,
     swc_output: Optional[float] = None,
     cover_on: Optional[str] = None,
+    cover_night: Optional[str] = None,
     acid_doser_ml: Optional[float] = None,
     weather_file: Optional[Path] = None,
     offline: bool = False,
@@ -84,10 +85,17 @@ def _run_forecast_and_save(
     store = load_store(state_path)
 
     base_ops = store.current_operations or default_operations_from_config(config)
+    day_cov = _parse_cover_on(cover_on, base_ops.cover_on)
+    night_cov = (
+        _parse_cover_on(cover_night, base_ops.effective_cover_on_night)
+        if cover_night is not None
+        else (day_cov if cover_on is not None and base_ops.cover_on_night is None else base_ops.cover_on_night)
+    )
     ops = OperationalDay(
         pump_hours=pump_hours if pump_hours is not None else base_ops.pump_hours,
         swc_output_pct=swc_output if swc_output is not None else base_ops.swc_output_pct,
-        cover_on=_parse_cover_on(cover_on, base_ops.cover_on),
+        cover_on=day_cov,
+        cover_on_night=night_cov,
         auto_acid_doser_ml=(
             acid_doser_ml if acid_doser_ml is not None else base_ops.auto_acid_doser_ml
         ),
@@ -182,10 +190,13 @@ def _print_forecast_summary(output: ForecastOutput, output_path: Path) -> None:
     st = output.current_estimated_state
     click.echo(f"\n=== {output.pool_name} ({int(output.volume_litres):,} L {output.surface}) ===")
     click.echo(f"Sanitiser : {output.sanitiser_summary}")
+    day_c = output.operational_assumptions.cover_on
+    night_c = output.operational_assumptions.effective_cover_on_night
+    cov_str = f"cover=Day {day_c:.0%}/Night {night_c:.0%}" if abs(day_c - night_c) > 0.01 else f"cover={day_c:.0%}"
     click.echo(
         f"Operations: pump={output.operational_assumptions.pump_hours:.1f}h, "
         f"SWC={output.operational_assumptions.swc_output_pct:.0f}%, "
-        f"cover={output.operational_assumptions.cover_on:.0%}, "
+        f"{cov_str}, "
         f"acid_doser={output.operational_assumptions.auto_acid_doser_ml:.0f}mL/d"
     )
     click.echo(f"Weather   : {output.weather_source}")
@@ -240,7 +251,8 @@ def cli(ctx: click.Context, config_path: Path, state_path: Path, output_path: Pa
 @click.option("--start-date", type=str, default=None, help="Forecast start date (YYYY-MM-DD).")
 @click.option("--pump-hours", type=float, default=None, help="Daily pump runtime in hours.")
 @click.option("--swc-output", type=float, default=None, help="InverCHLOR output percentage (0-100).")
-@click.option("--cover-on", type=str, default=None, help="Cover on: true/false or daylight fraction (0.0-1.0).")
+@click.option("--cover-on", type=str, default=None, help="Daytime cover on: true/false or daylight fraction (0.0-1.0).")
+@click.option("--cover-night", type=str, default=None, help="Overnight cover on: true/false or fraction (0.0-1.0).")
 @click.option("--acid-doser-ml", type=float, default=None, help="Optional auto pH acid doser mL/day.")
 @click.option("--weather-file", type=click.Path(path_type=Path), default=None, help="Offline CSV/JSON weather file.")
 @click.option("--offline", is_flag=True, default=False, help="Skip Open-Meteo API and use file/seasonal fallback.")
@@ -252,6 +264,7 @@ def predict(
     pump_hours: Optional[float],
     swc_output: Optional[float],
     cover_on: Optional[str],
+    cover_night: Optional[str],
     acid_doser_ml: Optional[float],
     weather_file: Optional[Path],
     offline: bool,
@@ -266,6 +279,7 @@ def predict(
         pump_hours=pump_hours,
         swc_output=swc_output,
         cover_on=cover_on,
+        cover_night=cover_night,
         acid_doser_ml=acid_doser_ml,
         weather_file=weather_file,
         offline=offline,

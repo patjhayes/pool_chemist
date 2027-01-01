@@ -60,6 +60,8 @@ operations_defaults:
   swc_output_pct: 50.0
   # bool or float 0.0..1.0 (fraction of daylight hours covered)
   cover_on: 1.0
+  # Overnight cover fraction 0.0..1.0 (set 0.0 for Day ON / Night OFF cooling)
+  cover_on_night: 1.0
 
 targets:
   free_chlorine_ppm: [2.0, 4.0]

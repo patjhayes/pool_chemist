@@ -150,6 +150,7 @@ def test_generate_dashboard_html(tmp_path: Path):
     assert '"chemical_totals"' in html
     assert "Log &amp; Update Model" in html
     assert "tabLog" in html and "submitModelBtn" in html
+    assert "simCoverNight" in html and "inpCoverNight" in html
     assert "pool_sync.yml" in html
     assert "simInterlock" not in html
     assert "Cover Interlock" not in html
